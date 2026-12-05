@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>해상운임 조회</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#002060">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="해상운임 조회">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE work tool for a forwarding desk, calm and exact
+   IDEA a carrier rate tariff sheet: one ruled table, the cheapest lines lifted out as cards
+   PICTURE the winning carrier card(s) with the rate set large, then the ranked comparison
+   COLOUR previous navy draft (#1D4E89) as brand blue, ink #1B2430, amber for SURCHARGE text
+   TYPE Noto Sans KR throughout, four sizes
+   LAYOUT brand bar, filter panel, winners grid, comparison table, settings folded below */
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0F141B);--panel:light-dark(#fff,#161D27);--ink:light-dark(#1B2430,#E7ECF2);--mute:light-dark(#4A5563,#A3AFBE);--line:light-dark(#E3E7EC,#2A3442);--field:light-dark(#C9D1DA,#3A4656);--blue:light-dark(#1D4E89,#7FB0EA);--blueBg:light-dark(#EEF3F9,#1A2A3E);--amber:light-dark(#8A4B0F,#F0B479);--amberBg:light-dark(#FDF0E1,#3A2814);--bar:light-dark(#1D4E89,#12325A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+.brand{background:#fff;color:#002060;padding:16px max(4vw,16px);border-bottom:3px solid #002060;box-shadow:inset 0 -5px 0 -4px #BF9000}
+.brand .bin{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}#brandLogo{height:clamp(18px,2.6vw,24px);width:auto;display:block}
+.brand b{font-size:17px;letter-spacing:.02em}.brand span{font-size:13px;opacity:.85}
+.wrap{max-width:1200px;margin:0 auto;padding:24px max(4vw,16px) 48px;display:flex;flex-direction:column;gap:18px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+h1{margin:0;font-size:clamp(24px,3vw,30px);line-height:1.15;font-weight:700}
+h2{margin:0;font-size:18px;font-weight:700}
+.sub{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.upl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{height:44px;padding:0 18px;border:1px solid var(--blue);border-radius:8px;background:var(--panel);color:var(--blue);font:500 15px 'Noto Sans KR',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--blue);color:var(--panel)}
+.btn:focus-visible,select:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+#drop.over{outline:2px dashed var(--blue);outline-offset:4px}
+.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.filters label,.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);flex:1 1 170px}
+select{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--field);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{height:44px;min-width:76px;border:0;background:var(--panel);color:var(--ink);font:500 15px 'Noto Sans KR',sans-serif;cursor:pointer;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--panel)}
+.rhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:13px;background:var(--amberBg);color:var(--amber);border-radius:999px;padding:3px 10px;font-weight:500}
+.route{font-size:14px;color:var(--mute)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:20px;align-items:start}
+.lc{position:relative;height:320px}.lc>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lc text{paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.lcg{stroke:var(--line);stroke-width:1}.lca{stroke:var(--mute);stroke-width:1}
+.lcl{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round}
+.lcp{fill:var(--panel);stroke:var(--blue);stroke-width:2}.lcpc{fill:var(--amber);stroke:var(--panel);stroke-width:2}
+.lcm{fill:var(--mute);font-size:12px}.lcx{fill:var(--ink);font-size:13px}.lcx.cur{font-weight:700}
+.lcv{fill:var(--ink);font-size:13px;font-weight:700}.lcv.cur{fill:var(--amber)}
+.lcw{fill:var(--mute);font-size:12px}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(120px,40%);gap:10px;align-items:center;font-size:14px}
+.bt{height:18px;background:color-mix(in srgb,var(--blue) 10%,transparent);border-radius:3px;overflow:hidden}
+.bt i{display:block;height:100%;background:color-mix(in srgb,var(--blue) 45%,transparent)}
+.bar.cur .bt i{background:var(--blue)}
+.bar.cur .bm{font-weight:700}
+.bv{line-height:1.25;white-space:normal}.bv small{color:var(--mute);font-size:13px}
+.blk h3{margin:0 0 10px;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;align-items:stretch}
+.card{background:var(--panel);border:2px solid var(--blue);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.ct{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ct b{font-size:20px}.ct small{font-size:13px;color:var(--blue);font-weight:500;white-space:nowrap}
+.rates{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+.rates .k{font-size:13px;color:var(--mute)}
+.big{font-size:clamp(28px,4vw,34px);font-weight:700;white-space:nowrap;line-height:1.2}
+.oth{font-size:18px;font-weight:500;white-space:nowrap}
+.kv{font-size:14px;display:grid;grid-template-columns:96px minmax(0,1fr);row-gap:6px;column-gap:8px}
+.kv .k{color:var(--mute)}.kv>span{overflow-wrap:anywhere}
+.card .kv{grid-template-columns:auto minmax(0,1fr)}.kv .k{white-space:nowrap}
+.card .btn{white-space:normal;height:auto;min-height:44px;padding:8px 12px;text-align:center}
+.ct b{overflow-wrap:anywhere}.sur{font-weight:500;color:var(--amber)}.wait{color:var(--mute);font-style:italic;white-space:nowrap}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:13px;color:var(--mute);font-weight:500;background:color-mix(in srgb,var(--bg) 60%,var(--panel));white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.win td{background:var(--blueBg)}
+.diff{color:var(--mute);font-size:13px}
+.note{margin:0;font-size:13px;color:var(--mute)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+summary{cursor:pointer;font-weight:500;min-height:28px}
+textarea{width:100%;min-height:150px;border:1px solid var(--field);border-radius:8px;padding:10px;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--panel);color:var(--ink)}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:10px;margin-top:12px}
+.map label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.msg{font-size:14px;color:var(--amber)}
+.fbBtn{position:fixed;right:16px;bottom:16px;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.fbPan{position:fixed;right:16px;bottom:72px;z-index:50;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:10px}
+.fbPan textarea{min-height:90px;font-family:inherit;font-size:15px}
+.marking *{cursor:crosshair!important}
+.fbHover{outline:2px dashed #C00000!important;outline-offset:2px}
+.fbPick{outline:3px solid #C00000!important;outline-offset:2px}
+.fbList{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.fbList div{border-top:1px solid var(--line);padding-top:8px}
+.need{color:light-dark(#C00000,#FF8A8A);font-weight:700}
+td.lo{font-weight:700;color:var(--blue)}
+@media(max-width:640px){#cmp thead{display:none}#cmp tbody{display:block}#cmp tr{display:grid;grid-template-columns:auto minmax(0,1fr) repeat(var(--n,2),auto);gap:6px 12px;align-items:center;padding:12px 6px;border-bottom:1px solid var(--line)}
+#cmp td{border:0;padding:0;display:block;font-size:14px}#cmp td.ct2{text-align:right;white-space:nowrap}#cmp td.ct2::before{content:attr(data-l);display:block;font-size:11px;color:var(--mute);font-weight:400}
+#cmp td.mx{grid-column:2/-1;font-size:13px;color:var(--mute)}#cmp td.mx::before{content:attr(data-l) '  ';color:var(--ink);font-weight:500}#cmp td.mx:empty{display:none}#cmp td[colspan]{grid-column:1/-1}#cmp tr:not(.open) td.mx{display:none}#cmp td.c1{cursor:pointer}#cmp td.c1::after{content:'상세 보기 ▾';display:block;font-size:12px;color:var(--blue);font-weight:400;margin-top:2px}#cmp tr.open td.c1::after{content:'접기 ▴'}}
+.mom{font-size:14px;font-weight:700;color:var(--mute);margin-top:2px}.mom.up{color:light-dark(#B42318,#FF8A80)}.mom.dn{color:var(--blue)}
+.chk{display:flex;flex-direction:column;gap:10px}.chk ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chk li.ok{list-style:'✓  ';color:light-dark(#1E7A3C,#7DDC9A)}.chk li.bad{list-style:'!  ';color:light-dark(#B42318,#FF8A80)}
+.chk small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+tr.sel td{background:var(--blueBg)}
+.qck{width:22px;height:22px;accent-color:var(--blue);cursor:pointer;margin:0}
+.in{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit;width:100%}
+.in:focus-visible,.qck:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.qgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+@media(min-width:1000px){.qgrid{grid-template-columns:minmax(0,370px) minmax(0,1fr)}}
+.qform{display:flex;flex-direction:column;gap:14px}
+.qform .fl{flex:none}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+.ck{display:flex;gap:10px;align-items:center;font-size:14px;min-height:32px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--blue)}
+#qRem{min-height:110px;font:14px/1.6 'Noto Sans KR',sans-serif}
+.lced td{padding:4px;border-bottom:0}.lced th{padding:6px 4px}
+.lced input{height:38px;font-size:14px;padding:0 8px;text-align:right}
+.lced input.t{text-align:left}
+.lced .x{height:38px;width:38px;min-width:0;padding:0}
+.qact{display:flex;flex-wrap:wrap;gap:10px}
+.qprev{background:light-dark(#E9ECEF,#0B1016);border-radius:10px;padding:clamp(8px,1.5vw,18px);overflow-x:auto}
+@media print{body.pq *{visibility:hidden!important}body.pq #qDoc,body.pq #qDoc *{visibility:visible!important}body.pq #qDoc{position:absolute;left:0;top:0;width:100%}body.pq #qDoc>div{box-shadow:none!important;margin:0!important}}
+.btn.pub{background:var(--amber);border-color:var(--amber);color:var(--panel)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:empty{display:none}.seg{width:100%}.seg button{flex:1}}
+body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{display:none}body.locked .fbBtn{display:none}
+#lock{max-width:420px;width:100%;margin:8vh auto 0;display:flex;flex-direction:column;gap:14px}#lock h1{font-size:20px;margin:0}
+#lockF{display:flex;flex-direction:column;gap:12px}#lockF input[type=password]{font-size:16px}#lockF .fl{flex:none}
+.msg.bad{color:light-dark(#B42318,#FF8A80)}
+.lockbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#lockUpd{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body class="locked">
+<div class="brand"><div class="bin"><img id="brandLogo" alt="THE H LOGISTICS" width="243" height="20"><span>해상 수입 운임 · 선사별 최저가</span></div></div>
+<main class="wrap">
+<section class="panel" id="lock" aria-label="암호 입력">
+<h1>해상운임 조회</h1>
+<p class="note" style="margin:0">사내 전용입니다. 공유받은 암호를 입력해 주세요.</p>
+<form id="lockF" autocomplete="off">
+<label class="fl">암호<input class="in" id="lockPw" type="password" autocomplete="current-password" enterkeyhint="go"></label>
+<label class="ck"><input type="checkbox" id="lockRem" checked>이 기기에서 암호 기억하기</label>
+<button class="btn pri" id="lockGo" type="submit">열기</button>
+</form>
+<p class="msg" id="lockMsg" hidden></p>
+</section>
+<div class="head">
+<div>
+<h1>해상 수입 최저가 운임 조회</h1>
+<p class="sub" id="src">예시 데이터로 보는 중입니다. 운임 엑셀을 올리면 그 파일로 바뀝니다.</p>
+</div>
+<div class="upl" id="drop" hidden><input id="file" type="file" hidden><button class="btn pub" id="pub" type="button" hidden></button><button class="btn" id="reset" type="button" hidden></button></div><div class="lockbar"><span id="lockUpd"></span><button class="btn" id="lockOut" type="button">이 기기에서 암호 지우기</button></div>
+</div>
+<p class="msg" id="msg" hidden></p>
+<section class="panel chk" id="chk" hidden aria-live="polite"><div class="rhead"><h2 style="font-size:16px">올린 엑셀 점검 결과</h2><span class="route" id="chkSum"></span><button class="btn" id="chkClose" type="button" style="margin-left:auto">닫기</button></div><ul id="chkList"></ul><p class="note">빨간 항목은 엑셀에서 고친 뒤 다시 올리는 것을 권합니다. 문제가 없으면 그대로 반영하세요.</p></section>
+
+<section class="panel filters" aria-label="조회 조건">
+<label>해당월 (VALID 기준)<select id="mon"></select></label>
+<label>POL (선적항)<select id="pol"></select></label>
+<label>POD (도착항)<select id="pod"></select></label>
+
+</section>
+
+<section aria-live="polite">
+<div class="rhead"><h2>최저가 선사</h2><span class="pill" id="tie" hidden></span><span class="route" id="route"></span></div>
+<div class="duo" id="cards" style="margin-top:12px"></div>
+</section>
+
+<section class="panel" style="display:flex;flex-direction:column;gap:12px">
+<h2 style="font-size:16px">선사별 운임</h2>
+<p class="note">20FT 합계가 낮은 순서입니다. 컨테이너별 최저가는 굵게 표시합니다. LSS·SURCHARGE가 확인필요인 운임은 최저가에서 빼고 맨 아래에 둡니다. 견적을 낼 운임 앞의 칸을 체크하세요.</p>
+<div class="scroll"><table id="cmp"></table></div>
+<p class="note">부킹 시점에 따라 파트너 또는 선사 담당자와 부킹 가능한 일정 확인이 필요합니다.</p>
+</section>
+
+<section class="panel" id="qt" hidden style="display:flex;flex-direction:column;gap:16px">
+<div class="rhead"><h2 style="font-size:16px">견적서 작성</h2><span class="route" id="qRoute"></span><button class="btn" id="qClose" type="button" style="margin-left:auto">선택 해제</button></div>
+<p class="need" id="qUnk" hidden style="margin:0;background:light-dark(#FDECEC,#3A1616);border-radius:8px;padding:10px 14px;font-size:14px">이 운임은 LSS 또는 SURCHARGE가 "확인필요"라서 견적서에 0으로 들어갑니다. 선사에 금액을 확인한 뒤 보내 주세요.</p>
+<div class="qgrid">
+<div class="qform">
+<div class="g2"><label class="fl">고객사<input class="in" id="qCust" list="qCustL" autocomplete="off" placeholder="고객사명"></label>
+<label class="fl">마진 (USD / TEU)<input class="in" id="qMargin" type="number" step="1" inputmode="decimal" value="50"></label></div>
+<datalist id="qCustL"></datalist>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="qSaveM" type="button">이 고객 마진으로 저장</button><span class="note" id="qMnote">기본 마진 USD 50 / TEU. 40FT는 2배로 더합니다.</span></div>
+<div class="g2"><label class="fl">견적일<input class="in" id="qDate" type="date"></label>
+<label class="fl">유효기간<input class="in" id="qValid" placeholder="예: 2026-12-31"></label></div>
+<fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px 14px 14px;margin:0;display:flex;flex-direction:column;gap:12px"><legend style="font-size:13px;color:var(--mute);padding:0 6px">발신자 정보 (견적서 FROM에 표시)</legend>
+<div class="g2"><label class="fl">이름<input class="in" id="qName" autocomplete="name" placeholder="예: 홍길동 대리"></label>
+<label class="fl">연락처<input class="in" id="qTel" inputmode="tel" placeholder="예: 02-716-3332"></label></div>
+<label class="fl">메일주소<input class="in" id="qMail" type="email" autocomplete="email"></label></fieldset>
+<label class="fl">환율 (1 USD = ? KRW)<input class="in" id="qFx" type="number" step="0.01" inputmode="decimal" placeholder="예: 1450"></label>
+<p class="note" id="qFxNote" style="margin-top:-6px">LOCAL CHARGE에 USD와 KRW가 함께 있으면, 통화별 SUB-TOTAL 아래에 이 환율로 환산한 원화 TOTAL이 나옵니다.</p>
+<div class="fl" style="gap:8px">해상운임 표시<div class="seg" id="qMode"><button type="button" data-m="item" aria-pressed="true">항목별 (O/F · LSS · SURCHARGE)</button><button type="button" data-m="all" aria-pressed="false">ALL IN 합계</button></div></div>
+<label class="ck"><input type="checkbox" id="qCar" checked>견적서에 선사명 표시</label>
+<label class="fl">REMARK<textarea id="qRem" spellcheck="false"></textarea></label>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="qact"><button class="btn pri" id="qCopy" type="button">메일 붙여넣기용 복사</button><button class="btn" id="qHtml" type="button">PDF로 저장</button><button class="btn" id="qXlsx" type="button">엑셀로 저장</button><button class="btn" id="qPrint" type="button" hidden>인쇄 / PDF</button></div>
+<p class="msg" id="qMsg" hidden></p>
+<details id="qLcBox" open style="padding:12px 14px"><summary>DESTINATION LOCAL CHARGE 항목 편집</summary>
+<div class="scroll" style="margin-top:10px"><table class="lced" id="qLc"></table></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn pri" id="qLcAdd" type="button">＋ 항목 추가</button><button class="btn" id="qLcSave" type="button">지금 값을 기본으로 저장</button><button class="btn" id="qLcReset" type="button">처음 기본값으로</button></div>
+<p class="note" style="margin-top:8px">항목명, 통화(KRW 또는 USD), 금액을 바로 고칠 수 있습니다. 금액을 비우면 견적서에 나오지 않습니다. 기본값은 이 브라우저에 저장됩니다.</p></details>
+<div class="qprev"><div id="qDoc"></div></div>
+</div>
+</div>
+</section>
+
+<section class="panel" style="display:flex;flex-direction:column;gap:12px">
+<h2 style="font-size:16px">같은 구간 월별 최저가 추이</h2>
+<label class="fl" style="max-width:240px;flex:none;margin:4px 0 14px">컨테이너<select id="lcSel"></select></label><div id="trend" style="display:flex;flex-direction:column;gap:18px"></div>
+</section>
+
+<details id="dmap" hidden><summary>엑셀 열 연결 확인</summary>
+<p class="note" style="margin-top:8px">머리글 이름으로 자동 연결했습니다. 틀린 곳만 바꾸면 바로 다시 계산합니다. 20FT·40FT처럼 컨테이너별로 운임 열이 나뉘어 있으면 '컨테이너별 운임'으로 두세요.</p>
+<div class="map" id="map"></div>
+</details>
+<details hidden><summary>항구명 통일 규칙</summary>
+<p class="note" style="margin-top:8px">한 줄에 <code>표준명 = 별칭, 별칭</code>. 기본 규칙에 더해집니다. 이 브라우저에 저장됩니다.</p>
+<textarea id="alias" spellcheck="false"></textarea>
+<p class="note" id="merged" style="margin-top:8px"></p>
+</details>
+<details hidden><summary>선사 스케줄 링크</summary>
+<p class="note" style="margin-top:8px">한 줄에 <code>선사명 = 주소</code>. 국내 선사는 대부분 홈페이지 첫 화면 주소라서, 스케줄 화면 주소로 바꿔 두면 편합니다. 목록에 없는 선사는 검색 링크로 이어집니다.</p>
+<textarea id="links" spellcheck="false"></textarea>
+<button class="btn" id="copyTpl" type="button" style="margin-top:10px">엑셀 양식 머리글 복사</button>
+</details>
+</main>
+<button class="btn pri fbBtn" id="fbOpen" type="button" hidden>수정 요청</button>
+<div class="fbPan" id="fbPan" hidden>
+<b>수정 요청 남기기</b>
+<p class="note" style="margin:0">'화면에서 고를 곳 선택'을 누르고 바꾸고 싶은 부분을 클릭한 뒤, 원하는 내용을 적어 저장하세요.</p>
+<button class="btn" id="fbMark" type="button">화면에서 고를 곳 선택</button>
+<p class="note" id="fbWhere" style="margin:0">선택한 곳: 없음</p>
+<textarea id="fbText" placeholder="예: 카드의 합계 글자를 더 크게, 담당자 전화번호는 한 줄로"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="fbSave" type="button">저장</button><button class="btn" id="fbClose" type="button">닫기</button></div>
+<p class="msg" id="fbMsg" hidden></p>
+<div class="fbList" id="fbList"></div>
+</div>
+
+<script>
+const ENC_ITER=250000;
+const b64e=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt,iter){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encData(obj,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await deriveKey(pw,salt,ENC_ITER);const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));return {v:1,alg:'PBKDF2-SHA256/AES-GCM',iter:ENC_ITER,salt:b64e(salt),iv:b64e(iv),ct:b64e(ct),made:new Date().toISOString()}}
+async function decData(enc,pw){const key=await deriveKey(pw,b64d(enc.salt),enc.iter);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(enc.iv)},key,b64d(enc.ct));return JSON.parse(new TextDecoder().decode(pt))}
+function unlockData(){
+  const L=document.getElementById('lock'),F=document.getElementById('lockF'),P=document.getElementById('lockPw'),R=document.getElementById('lockRem'),M=document.getElementById('lockMsg'),B=document.getElementById('lockGo');
+  const msg=(t,bad)=>{M.textContent=t;M.hidden=!t;M.className='msg'+(bad?' bad':'')};
+  const get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},set=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}};
+  if(!(window.crypto&&crypto.subtle)){msg('이 브라우저에서는 열 수 없습니다. Chrome, Safari, 삼성 인터넷 같은 일반 브라우저로 열어 주세요.',true);return new Promise(()=>{})}
+  return fetch('rates.enc.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(enc=>new Promise(res=>{
+    const done=d=>{document.body.classList.remove('locked');const u=document.getElementById('lockUpd');if(u&&enc.made){const t=new Date(enc.made);u.textContent='데이터 갱신 '+t.getFullYear()+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+String(t.getDate()).padStart(2,'0')}res(d)};
+    const show=t=>{document.body.classList.add('locked');msg(t||'',!!t);setTimeout(()=>P.focus(),50)};
+    const sp=get('rl_pw');
+    if(sp){decData(enc,sp).then(done).catch(()=>{set('rl_pw',null);show('암호가 바뀌었습니다. 새 암호를 입력해 주세요.')})}else show('');
+    F.addEventListener('submit',e=>{e.preventDefault();const pw=P.value;if(!pw)return;B.disabled=true;msg('여는 중입니다…');
+      decData(enc,pw).then(d=>{if(R.checked)set('rl_pw',pw);P.value='';msg('');done(d)}).catch(()=>{msg('암호가 맞지 않습니다. 다시 입력해 주세요.',true);P.select()}).finally(()=>{B.disabled=false})});
+  })).catch(()=>{document.body.classList.add('locked');F.hidden=true;msg('운임 데이터를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.',true);return new Promise(()=>{})});
+}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='lockOut'){try{localStorage.removeItem('rl_pw')}catch(_){}location.reload()}});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===== 견적서 ===== */
+let tbl=[],qSel='',qFor='',qMode='item',dl=null;
+const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAf0AAAAqCAYAAAC5gIKrAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOmQ4OTljNDg4LTFkMmUtNGI1Yi05ZTJkLTYzNTE0NWZlMDE2YQAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNoGpt7FQFN6typ7MzbBhY4mwAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6YTQxZTY5NzItOWVhYy00NzNiLWJhMWItOTdiOGJkNzhkZmVlbHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaEYSiKbZziJHAfLW8En2MfQAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIGIwUD5kq0gxVVmiFMRW+pqwL+cEYcM1t1tVBajuhxmVpGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2jXdp4EnHslo7CO0SqTnd54AAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFggHptvB6uJ0kchrsfIlVDqBNVrIAU4DBEA/EcbeRifg11kbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTpkODk5YzQ4OC0xZDJlLTRiNWItOWUyZC02MzUxNDVmZTAxNmEvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDo3YThmZGY3Zi0yYzAxLTQxODUtYWJhZS01ZTI3YzM1YWUxZTVyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggYjBQPmSrSDFVWaIUxFb6mrAv5wRhwzW3W1UFqO6HGZWiY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYICy/I+qBUZzaaEBw5m7TKDGi9o+BySqrLC32PRN4i6V8omN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYIGlgeWMQytMMjZ+XNxYBhf4HbDjxIMLRN/gTox4ng+ZpdGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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';
+const CO={ko:'디에이치해운항공',en:'THE H LOGISTICS',addr:'서울특별시 마포구 마포대로 45 일진빌딩 5층',addr2:'부산광역시 중구 충장대로 9번길 31 굿어스빌딩 6층',tel:'02-716-3332',fax:'02-719-3332',biz:'689-88-02847',web:'thehlogis.com'};
+let LC0=[];
+const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(_){return d}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+let lc=jget('rl_lc',null)||LC0.map(r=>r.slice());
+function rkey(r){return [r.carrier,r.pol,r.pod,r.mon,r.valid,r.sc].join('|')}
+function selRow(){return tbl.find(r=>rkey(r)===qSel)}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const nf=v=>{const n=num(v);return Math.round(n*100)/100};
+const f=v=>v===''||v==null?'-':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
+function qMsg(t){const m=$('qMsg');m.hidden=!t;m.textContent=t||''}
+function defRemark(r){const rm=remark(r);return [`상기 해상운임은 ${r.valid||'VALID'}까지 유효합니다.`,rm?rm:'','선사 사정 및 부킹 시점에 따라 운임과 스케줄이 변경될 수 있습니다.'].filter(Boolean).map(x=>'- '+x).join('\n')}
+function qData(r){
+  const cs=cntrOrder(Object.keys(r.rates));const cu=curOf(r,r.rates[cs[0]]);const mg=num($('qMargin').value);
+  const k=c=>/^(40|45)/.test(c)?2:1;const by=fn=>Object.fromEntries(cs.map(c=>[c,fn(c)]));
+  const of=[];
+  if(qMode==='all')of.push({item:'OCEAN FREIGHT (ALL IN)',v:by(c=>r.rates[c].n+(num(r.lss)+num(r.surt)+mg)*k(c))});
+  else{of.push({item:'OCEAN FREIGHT',v:by(c=>r.rates[c].n+mg*k(c))});
+    if(num(r.lss))of.push({item:'LSS',v:by(c=>num(r.lss)*k(c))});
+    if(num(r.surt))of.push({item:'SURCHARGE',v:by(c=>num(r.surt)*k(c))})}
+  const ofTot=by(c=>of.reduce((s,x)=>s+x.v[c],0));
+  const lcCol=c=>/^20/.test(c)?2:3;
+  const lr=lc.filter(x=>String(x[0]).trim()&&[x[2],x[3],x[4]].some(v=>String(v).trim()!==''))
+    .map(x=>({item:String(x[0]).trim(),cur:String(x[1]||'KRW').trim().toUpperCase(),v:by(c=>String(x[lcCol(c)]).trim()===''?'':nf(x[lcCol(c)])),bl:String(x[4]).trim()===''?'':nf(x[4]),unit:String(x[5]||'').trim()}));
+  const showBL=lr.some(x=>x.bl!=='');
+  const subs=[...new Set(lr.map(x=>x.cur))].map(cur=>{const g=lr.filter(x=>x.cur===cur);return {cur,v:by(c=>g.reduce((s,x)=>s+(x.v[c]===''?0:x.v[c]),0)),bl:g.reduce((s,x)=>s+(x.bl===''?0:x.bl),0)}});
+  const fx=num($('qFx').value);const toK=(c0,v)=>c0==='KRW'?v:c0==='USD'?v*fx:NaN;
+  const bad=[...new Set([cu,...subs.map(x=>x.cur)])].filter(c0=>c0!=='KRW'&&c0!=='USD');
+  let lt=null,gt=null;
+  if(fx>0&&!bad.length){
+    const lcK=by(c=>Math.round(subs.reduce((t,x)=>t+toK(x.cur,x.v[c]),0))),lcBl=Math.round(subs.reduce((t,x)=>t+toK(x.cur,x.bl),0));
+    if(subs.length>1)lt={v:lcK,bl:lcBl};
+    const ofK=by(c=>Math.round(toK(cu,ofTot[c])));gt={ofK,lcK,lcBl,tot:by(c=>ofK[c]+lcK[c])}}
+  return {cs,cu,of,ofTot,lr,showBL,subs,lt,gt,fx,bad,needFx:!(fx>0),cust:$('qCust').value.trim(),date:$('qDate').value,valid:$('qValid').value.trim(),name:$('qName').value.trim(),tel:$('qTel').value.trim(),mail:$('qMail').value.trim(),car:$('qCar').checked,
+    route:`${r.pol} → ${r.pod}`,carrier:r.carrier,rem:$('qRem').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+}
+/* 견적서 한 장을 표 모델로 만들어 HTML·엑셀·메일이 같은 모양이 되게 한다 */
+const NAVY='#002060',GOLD='#BF9000',FONT="'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+function qModel(D){
+  const bl=D.showBL,cols=['ITEM','CUR',...D.cs,...(bl?['B/L']:[]),'UNIT'],N=cols.length;
+  const row=(item,cur,vals,b,unit,st)=>({st,c:[item,cur,...D.cs.map(c=>vals?vals[c]:''),...(bl?[b]:[]),unit]});
+  const S=[];
+  const o={title:'OCEAN FREIGHT',rows:D.of.map(x=>row(x.item,D.cu,x.v,'','PER CNTR','b'))};
+  if(D.of.length>1)o.rows.push(row('TOTAL',D.cu,D.ofTot,'','PER CNTR','t'));S.push(o);
+  if(D.lr.length){const l={title:'DESTINATION LOCAL CHARGE',rows:D.lr.map(x=>row(x.item,x.cur,x.v,x.bl,x.unit,'b'))};
+    D.subs.forEach((x,i)=>{const rr=row('SUB-TOTAL',x.cur,x.v,x.bl||'','','t');rr.span=i===0?D.subs.length:0;l.rows.push(rr)});
+    if(D.lt)l.rows.push({...row('TOTAL','KRW',D.lt.v,D.lt.bl||'','','n'),sub:`1 USD = ${f(D.fx)} KRW`});S.push(l)}
+  if(D.gt)S.push({title:'GRAND TOTAL (KRW)',note:`적용 환율 1 USD = ${f(D.fx)} KRW${D.showBL?' · B/L 비용은 1건 기준':''} · 해상운임과 도착지 비용 합계`,
+    grand:D.cs.map(c=>({label:`${c} X 1`,v:D.gt.tot[c]+(D.gt.lcBl||0)}))});
+  const meta=[['TO',D.cust||'-'],['FROM',[D.name,D.tel,D.mail].filter(Boolean).join('\n')||'-'],['DATE',D.date||'-'],['VALIDITY',D.valid||'-'],['ROUTE',D.route],...(D.car?[['CARRIER',D.carrier]]:[])];
+  return {cols,N,S,meta,rem:D.rem};
+}
+const isNumCol=(M,j)=>j>=2&&j<M.N-1;
+const cellTxt=v=>v===''||v==null?'-':typeof v==='number'?f(v):String(v);
+function quoteDoc(D){const M=qModel(D);
+  const base=`font-family:${FONT};font-size:13px;color:#1B2430;`;
+  const bd='border:1px solid #D5DAE1;padding:7px 10px;';
+  const st={b:'',t:`background:#F6F1E3;color:${NAVY};font-weight:700;`,n:`background:${NAVY};color:#ffffff;font-weight:700;`};
+  const td=(v,j,s,extra='')=>`<td${extra} style="${base}${bd}${st[s]}${isNumCol(M,j)?'text-align:right;white-space:nowrap;':j===M.N-1?'white-space:nowrap;':''}">${j===M.N-1&&(v===''||v==null)?'':esc(cellTxt(v))}</td>`;
+  const th=M.cols.map((c,j)=>`<th style="${base}font-size:12px;font-weight:700;background:${NAVY};color:#ffffff;border:1px solid ${NAVY};padding:7px 10px;text-align:${isNumCol(M,j)?'right':'left'}">${esc(c)}</th>`).join('');
+  const h2=(t,note)=>`<p style="${base}margin:22px 0 8px;font-size:14px;font-weight:700;color:${NAVY};border-left:4px solid ${GOLD};padding-left:8px">${esc(t)}</p>${note?`<p style="${base}font-size:12px;color:#4A5563;margin:-4px 0 8px">${esc(note)}</p>`:''}`;
+  const gsec=s=>h2(s.title,s.note)+`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><tr><th style="${base}font-size:12px;font-weight:700;background:${NAVY};color:#ffffff;border:1px solid ${NAVY};padding:7px 10px;text-align:left">CONTAINER</th><th style="${base}font-size:12px;font-weight:700;background:${NAVY};color:#ffffff;border:1px solid ${NAVY};padding:7px 10px;text-align:left">CUR</th><th style="${base}font-size:12px;font-weight:700;background:${NAVY};color:#ffffff;border:1px solid ${NAVY};padding:7px 10px;text-align:right">TOTAL AMOUNT</th></tr>${s.grand.map(g=>`<tr><td style="${base}${bd}${st.t}width:40%">${esc(g.label)}</td><td style="${base}${bd}${st.t}">KRW</td><td style="${base}${bd}${st.t}font-size:15px;text-align:right;white-space:nowrap">${f(g.v)}</td></tr>`).join('')}</table>`;
+  const sec=s=>s.grand?gsec(s):h2(s.title,s.note)+`<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><tr>${th}</tr>${s.rows.map(r=>`<tr>${r.c.map((v,j)=>{
+      if(j===0&&r.span===0)return '';
+      if(j===0&&r.span>1)return td(v,0,r.st,` rowspan="${r.span}"`).replace('padding:7px 10px;','padding:7px 10px;vertical-align:middle;');
+      if(j===0&&r.sub)return `<td style="${base}${bd}${st[r.st]}">${esc(v)}<br><span style="font-size:10.5px;font-weight:400">${esc(r.sub)}</span></td>`;
+      if(j===M.N-1&&r.st!=='b'&&!v)return `<td style="${base}${bd}${st[r.st]}"></td>`;
+      return td(v,j,r.st)}).join('')}</tr>`).join('')}</table>`;
+  return `<div style="${base}background:#ffffff;max-width:800px;margin:0 auto;padding:clamp(18px,4%,36px) clamp(16px,4.5%,40px);box-shadow:0 2px 12px rgba(0,0,0,.12);line-height:1.5">
+<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><tr><td style="${base}vertical-align:top;padding:0;border:0"><img src="${LOGO}" alt="THE H LOGISTICS" width="267" height="22" style="height:22px;width:auto;display:block"><div style="${base}font-size:12px;color:#4A5563;margin-top:6px">${esc(CO.ko)}</div></td>
+<td style="${base}vertical-align:top;text-align:right;font-size:10.5px;color:#4A5563;padding:0 0 0 12px;line-height:1.6;border:0">${esc(CO.addr)}<br>TEL ${esc(CO.tel)} · FAX ${esc(CO.fax)}<br>${esc(CO.web)}</td></tr></table>
+<div style="border-bottom:3px solid ${NAVY};margin:16px 0 0;font-size:0;line-height:0">&nbsp;</div><div style="border-bottom:1px solid ${GOLD};margin:2px 0 18px;font-size:0;line-height:0">&nbsp;</div>
+<p style="${base}margin:0;font-size:26px;font-weight:700;color:${NAVY};letter-spacing:.04em">QUOTATION <span style="font-size:16px;color:${GOLD};letter-spacing:0;margin-left:6px">견적서</span></p>
+<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-top:14px">${M.meta.map(([k,v])=>`<tr><td style="${base}width:110px;padding:6px 10px;font-size:12px;font-weight:700;color:${NAVY};background:#EEF2F8;border:1px solid #D5DAE1">${k}</td><td style="${base}${bd}">${esc(v).replace(/\n/g,'<br>')}</td></tr>`).join('')}</table>
+${M.S.map(sec).join('\n')}
+${M.rem.length?h2('REMARK')+`<p style="${base}margin:0;font-size:12.5px">${M.rem.map(x=>esc(x)).join('<br>')}</p>`:''}
+<p style="${base}margin:28px 0 0;padding-top:10px;border-top:1px solid #D5DAE1;font-size:11px;color:#4A5563;text-align:center">${esc(CO.en)} · ${esc(CO.ko)} · ${esc(CO.web)}</p>
+</div>`}
+function quoteText(D){const M=qModel(D);const L=[`[QUOTATION] ${CO.en} (${CO.ko})`,...M.meta.map(([k,v])=>`${k}: ${String(v).replace(/\n/g,' / ')}`)];
+  M.S.forEach(s=>{L.push('',s.title+(s.note?` (${s.note})`:''));if(s.grand){s.grand.forEach(g=>L.push(`- ${g.label}: KRW ${f(g.v)}`));return}s.rows.forEach(r=>{const parts=r.c.slice(2,M.N-1).map((v,i)=>v===''||v==null?'':`${M.cols[i+2]} ${cellTxt(v)}`).filter(Boolean);L.push(`- ${r.c[0]}${r.sub?` (${r.sub})`:''} (${r.c[1]}): ${parts.join(' / ')}${r.c[M.N-1]?' '+r.c[M.N-1]:''}`)})});
+  if(D.rem.length)L.push('','REMARK',...D.rem);return L.join('\n')}
+function loadExcelJS(){if(window.ExcelJS)return Promise.resolve();const srcs=['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'];
+  return srcs.reduce((p,u)=>p.catch(()=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=()=>window.ExcelJS?res():rej();s.onerror=rej;document.head.appendChild(s)})),Promise.reject())}
+async function quoteXlsx(D){await loadExcelJS();const M=qModel(D),N=M.N;
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('견적서',{views:[{showGridLines:false}],pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2},horizontalCentered:true}});
+  ws.columns=M.cols.map((c,j)=>({width:j===0?40:j===1?8:j===N-1?12:13}));
+  const A='FF'+NAVY.slice(1),G='FF'+GOLD.slice(1),F=(o={})=>({name:'맑은 고딕',size:10,color:{argb:'FF1B2430'},...o});
+  const thin={style:'thin',color:{argb:'FFD5DAE1'}},box={top:thin,left:thin,bottom:thin,right:thin};
+  const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+  let R=1;const put=(r,c,v,s={})=>{const x=ws.getCell(r,c);x.value=v;x.font=F(s.font);if(s.fill)x.fill=fill(s.fill);if(s.al)x.alignment=s.al;if(s.border)x.border=s.border;if(s.fmt)x.numFmt=s.fmt;return x};
+  const logo=wb.addImage({base64:LOGO,extension:'png'});ws.addImage(logo,{tl:{col:0,row:0.15},ext:{width:250,height:21}});
+  ws.getRow(1).height=20;ws.getRow(2).height=16;
+  put(2,1,CO.ko,{font:{size:9,color:{argb:'FF4A5563'}},al:{vertical:'bottom'}});
+  [CO.addr,`TEL ${CO.tel} · FAX ${CO.fax}`,CO.web].forEach((t,i)=>{ws.mergeCells(1+i,2,1+i,N);put(1+i,2,t,{font:{size:8.5,color:{argb:'FF4A5563'}},al:{horizontal:'right',vertical:'middle'}})});
+  R=4;for(let c=1;c<=N;c++){ws.getCell(R,c).border={bottom:{style:'thick',color:{argb:A}}};ws.getCell(R+1,c).border={top:{style:'thin',color:{argb:G}}}}ws.getRow(R).height=6;ws.getRow(R+1).height=6;
+  R=6;ws.mergeCells(R,1,R,N);const q=ws.getCell(R,1);q.value={richText:[{text:'QUOTATION ',font:F({size:18,bold:true,color:{argb:A}})},{text:'견적서',font:F({size:12,bold:true,color:{argb:G}})}]};ws.getRow(R).height=30;q.alignment={vertical:'middle'};
+  R=7;M.meta.forEach(([k,v])=>{put(R,1,k,{font:{bold:true,size:9,color:{argb:A}},fill:'FFEEF2F8',border:box,al:{vertical:'middle'}});ws.mergeCells(R,2,R,N);put(R,2,v,{border:box,al:{vertical:'middle',wrapText:true}});for(let c=3;c<=N;c++)ws.getCell(R,c).border=box;
+    const lines=String(v).split('\n').length;ws.getRow(R).height=Math.max(20,lines*15);R++});
+  const st={b:{},t:{font:{bold:true,color:{argb:A}},fill:'FFF6F1E3'},n:{font:{bold:true,color:{argb:'FFFFFFFF'}},fill:A}};
+  const title=(t,note)=>{R++;put(R,1,t,{font:{bold:true,size:11,color:{argb:A}},border:{left:{style:'thick',color:{argb:G}}},al:{vertical:'middle',indent:1}});ws.getRow(R).height=20;R++;
+    if(note){ws.mergeCells(R,1,R,N);put(R,1,note,{font:{size:9,color:{argb:'FF4A5563'}}});R++}};
+  M.S.forEach(s=>{title(s.title,s.note);
+    if(s.grand){const hd=(c,v,al)=>put(R,c,v,{font:{bold:true,size:9,color:{argb:'FFFFFFFF'}},fill:A,border:box,al:{horizontal:al,vertical:'middle',indent:1}});
+      hd(1,'CONTAINER','left');hd(2,'CUR','left');ws.mergeCells(R,3,R,N);hd(3,'TOTAL AMOUNT','right');for(let c=4;c<=N;c++)ws.getCell(R,c).border=box;ws.getRow(R).height=20;R++;
+      s.grand.forEach(g=>{const o={font:st.t.font,fill:st.t.fill,border:box,al:{vertical:'middle',indent:1}};put(R,1,g.label,o);put(R,2,'KRW',o);ws.mergeCells(R,3,R,N);
+        put(R,3,g.v,{font:{bold:true,size:11.5,color:{argb:A}},fill:st.t.fill,border:box,fmt:'#,##0',al:{horizontal:'right',vertical:'middle',indent:1}});for(let c=4;c<=N;c++)ws.getCell(R,c).border=box;ws.getRow(R).height=22;R++});return}
+    M.cols.forEach((c,j)=>put(R,j+1,c,{font:{bold:true,size:9,color:{argb:'FFFFFFFF'}},fill:A,border:box,al:{horizontal:isNumCol(M,j)?'right':'left',vertical:'middle',indent:1}}));ws.getRow(R).height=20;R++;
+    s.rows.forEach(r=>{const S2=st[r.st];r.c.forEach((v,j)=>{let val=v===''||v==null?(isNumCol(M,j)&&r.st==='b'?'-':''):v;if(j===0&&r.sub)val=`${v}  (${r.sub})`;
+        if(j===0&&r.span===0){ws.getCell(R,1).border=box;return}
+        put(R,j+1,val,{font:S2.font,fill:S2.fill,border:box,fmt:typeof val==='number'?'#,##0.##':undefined,al:{horizontal:isNumCol(M,j)?'right':'left',vertical:'middle',wrapText:j===0,indent:1}})});
+      if(r.span>1)ws.mergeCells(R,1,R+r.span-1,1);ws.getRow(R).height=20;R++})});
+  if(M.rem.length){title('REMARK');M.rem.forEach(x=>{ws.mergeCells(R,1,R,N);put(R,1,x,{font:{size:9.5},al:{wrapText:true,vertical:'middle'}});ws.getRow(R).height=18;R++})}
+  R++;ws.mergeCells(R,1,R,N);put(R,1,`${CO.en} · ${CO.ko} · ${CO.web}`,{font:{size:8.5,color:{argb:'FF4A5563'}},al:{horizontal:'center'},border:{top:thin}});
+  ws.pageSetup.printArea=`A1:${String.fromCharCode(64+N)}${R}`;
+  return wb.xlsx.writeBuffer()}
+function drawLc(){$('qLc').innerHTML=`<thead><tr><th>ITEM</th><th>CUR</th><th class="n">20'</th><th class="n">40'</th><th class="n">B/L</th><th>UNIT</th><th></th></tr></thead><tbody>`+
+  lc.map((x,i)=>{x[5]=/B\/?L/i.test(String(x[5]||''))?'PER B/L':'PER CNTR';return x}).map((x,i)=>`<tr>${[0,1,2,3,4,5].map(j=>j===5?`<td><select class="in" data-r="${i}" data-c="5" aria-label="UNIT ${i+1}행" style="min-width:110px;height:38px;font-size:14px;padding:0 6px">${['PER CNTR','PER B/L'].map(u=>`<option${x[5]===u?' selected':''}>${u}</option>`).join('')}</select></td>`:j===1?`<td><select class="in" data-r="${i}" data-c="1" aria-label="CUR ${i+1}행" style="min-width:84px;height:38px;font-size:14px;padding:0 6px">${['KRW','USD'].map(c0=>`<option${String(x[1]||'KRW').toUpperCase()===c0?' selected':''}>${c0}</option>`).join('')}</select></td>`:`<td><input class="in${j===0||j===1||j===5?' t':''}" data-r="${i}" data-c="${j}" value="${esc(x[j])}" ${j>=2&&j<=4?'inputmode="decimal"':''} aria-label="${['ITEM','CUR',"20'","40'",'B/L','UNIT'][j]} ${i+1}행" style="min-width:${j===0?'170px':j===1?'56px':j===5?'96px':'80px'}"></td>`).join('')}<td><button class="btn x" type="button" data-del="${i}" aria-label="${i+1}행 삭제">×</button></td></tr>`).join('')+'</tbody>'}
+function upd(){const r=selRow();if(!r)return;const D=qData(r);$('qDoc').innerHTML=quoteDoc(D);const n=$('qFxNote');
+  if(D.bad.length){n.className='msg';n.textContent=D.bad.join(', ')+' 통화는 환산할 수 없어요. USD와 KRW만 환산합니다.'}
+  else if(D.needFx){n.className=D.subs.length>1?'msg':'note';n.textContent='환율을 넣으면 LOCAL CHARGE 원화 TOTAL과 해상운임까지 합친 원화 총액이 견적서에 나옵니다.'}
+  else{n.className='note';n.textContent='LOCAL CHARGE 통화별 SUB-TOTAL 아래 원화 TOTAL과, 해상운임까지 합친 총액(TOTAL AMOUNT)에 이 환율을 씁니다.'}}
+function custMap(){return jget('rl_cust',{})}
+function fillCust(){$('qCustL').innerHTML=Object.keys(custMap()).sort().map(n=>`<option value="${esc(n)}">`).join('')}
+function loadLib(srcs,ok){if(ok())return Promise.resolve();
+  return srcs.reduce((p,u)=>p.catch(()=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok()?res():rej();s.onerror=rej;document.head.appendChild(s)})),Promise.reject())}
+async function quotePdf(D){
+  await loadLib(['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'],()=>!!window.html2canvas);
+  await loadLib(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'],()=>!!(window.jspdf&&window.jspdf.jsPDF));
+  const box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:800px;background:#fff;color-scheme:light';box.innerHTML=quoteDoc(D);document.body.appendChild(box);
+  try{const el=box.firstElementChild||box;el.style.boxShadow='none';el.style.margin='0';
+    await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));try{await document.fonts.ready}catch(_){}
+    const cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:800});
+    const pdf=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});const M=10,PW=210-M*2,PH=297-M*2;
+    let pxmm=cv.width/PW;const fit=cv.height/pxmm<=PH*1.3;if(fit&&cv.height/pxmm>PH)pxmm=cv.height/PH;const pageH=fit?cv.height:Math.floor(PH*pxmm);let y=0,first=true;const ox=M+(PW-cv.width/pxmm)/2;
+    while(y<cv.height){const h=Math.min(pageH,cv.height-y);const c=document.createElement('canvas');c.width=cv.width;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(!first)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',ox,M,cv.width/pxmm,h/pxmm);first=false;y+=h}
+    pdf.setProperties({title:qName(D,'').slice(0,-1)});return pdf.output('arraybuffer')}
+  finally{box.remove()}}
+function renderQuote(){const r=selRow();$('qt').hidden=!r;if(!r){qFor='';return}$('qUnk').hidden=!unk(r);
+  if(qFor!==qSel){qFor=qSel;$('qValid').value=r.valid||'';$('qRem').value=defRemark(r);qMsg('')}
+  $('qRoute').textContent=`${r.carrier} · ${r.pol} → ${r.pod} · ${monLabel(r.mon)}`;upd()}
+function qName(D,ext){return `견적서_${(D.cust||'고객').replace(/[\\/:*?"<>|]/g,'')}_${D.route.replace(/ → /,'-').replace(/[\\/:*?"<>|]/g,'')}_${D.date||todayStr()}.${ext}`}
+async function saveFile(name,data,mime){const blob=new Blob([data],{type:mime});
+  if(dl){try{await dl.save({filename:name,data:blob});return true}catch(e){qMsg('저장하지 못했습니다: '+(e&&e.message||e));return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
+$('brandLogo').src=LOGO;$('qDate').value=todayStr();
+{const me=jget('rl_me',{});$('qName').value=me.name||'';$('qTel').value=me.tel||'';$('qMail').value=me.mail||'';$('qFx').value=jget('rl_fx','')}
+fillCust();drawLc();
+$('cmp').addEventListener('click',e=>{const t=e.target.closest('td.c1');if(t&&matchMedia('(max-width:640px)').matches)t.parentElement.classList.toggle('open')});
+$('cmp').addEventListener('change',e=>{const c=e.target.closest('.qck');if(!c)return;const r=tbl[+c.dataset.i];qSel=c.checked&&r?rkey(r):'';render();if(qSel)$('qt').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+$('qClose').addEventListener('click',()=>{qSel='';render()});
+$('qt').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.r!=null){lc[+t.dataset.r][+t.dataset.c]=t.value}
+  if(t.id==='qFx')jset('rl_fx',t.value);
+  if(['qName','qTel','qMail'].includes(t.id))jset('rl_me',{name:$('qName').value,tel:$('qTel').value,mail:$('qMail').value});
+  if(t.id==='qCust'){const m=custMap()[t.value.trim()];if(m!=null){$('qMargin').value=m;$('qMnote').textContent=`저장된 ${t.value.trim()} 마진 USD ${m} / TEU를 불러왔습니다.`}else $('qMnote').textContent='기본 마진 USD 50 / TEU. 40FT는 2배로 더합니다.'}
+  upd()});
+$('qCar').addEventListener('change',upd);
+$('qMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;qMode=b.dataset.m;$('qMode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));upd()});
+$('qSaveM').addEventListener('click',()=>{const n=$('qCust').value.trim();if(!n){$('qMnote').textContent='고객사명을 먼저 입력하세요.';return}const m=custMap();m[n]=num($('qMargin').value);jset('rl_cust',m);fillCust();$('qMnote').textContent=`${n} 마진을 USD ${m[n]} / TEU로 저장했습니다. 다음부터 고객사명을 넣으면 자동으로 불러옵니다.`});
+$('qLc').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;lc.splice(+b.dataset.del,1);drawLc();upd()});
+$('qLcAdd').addEventListener('click',()=>{lc.push(['','KRW','','','','PER CNTR']);drawLc();upd()});
+$('qLcSave').addEventListener('click',()=>{jset('rl_lc',lc);qMsg('LOCAL CHARGE 기본값을 저장했습니다.')});
+$('qLcReset').addEventListener('click',()=>{lc=LC0.map(r=>r.slice());try{localStorage.removeItem('rl_lc')}catch(_){}drawLc();upd();qMsg('LOCAL CHARGE를 처음 기본값으로 되돌렸습니다.')});
+$('qCopy').addEventListener('click',async()=>{const r=selRow();if(!r)return;const D=qData(r);const h=quoteDoc(D),t=quoteText(D);
+  try{if(window.ClipboardItem&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})])}else await navigator.clipboard.writeText(t);qMsg('복사했습니다. 메일 본문에 붙여넣으세요.')}
+  catch(_){try{await navigator.clipboard.writeText(t);qMsg('글자만 복사했습니다. 메일 본문에 붙여넣으세요.')}catch(e){qMsg('복사하지 못했습니다. PDF로 저장을 이용해 주세요.')}}});
+$('qHtml').addEventListener('click',async()=>{const r=selRow();if(!r)return;const b=$('qHtml');b.disabled=true;qMsg('PDF를 만드는 중입니다…');
+  try{const D=qData(r);const buf=await quotePdf(D);if(await saveFile(qName(D,'pdf'),buf,'application/pdf'))qMsg('PDF 견적서를 저장했습니다.')}
+  catch(e){qMsg('PDF를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.')}finally{b.disabled=false}});
+$('qXlsx').addEventListener('click',async()=>{const r=selRow();if(!r)return;const b=$('qXlsx');b.disabled=true;qMsg('엑셀을 만드는 중입니다…');
+  try{const D=qData(r);const buf=await quoteXlsx(D);if(await saveFile(qName(D,'xlsx'),buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))qMsg('엑셀 견적서를 저장했습니다.')}
+  catch(e){qMsg('엑셀을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.')}finally{b.disabled=false}});
+$('qPrint').hidden=!!(window.claude&&window.claude.use);
+$('qPrint').addEventListener('click',()=>{document.body.classList.add('pq');window.print();setTimeout(()=>document.body.classList.remove('pq'),500)});
+(async()=>{try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch(_){}})();
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+const PORTS=`BUSAN = PUSAN, KRPUS, 부산, 부산항, 부산신항, BUSAN NEW PORT
+INCHEON = KRINC, 인천, 인천항, INCHON
+KWANGYANG = GWANGYANG, KRKAN, 광양
+ULSAN = KRUSN, 울산
+GUNSAN = KUNSAN, KRKUV, 군산
+PYEONGTAEK = PYONGTAEK, KRPTK, 평택
+SHANGHAI = CNSHA, 상해, 상하이
+NINGBO = CNNGB, NINGBO-ZHOUSHAN, 닝보, 영파
+QINGDAO = CNTAO, TSINGTAO, 청도, 칭다오
+XINGANG (TIANJIN) = XINGANG, TIANJIN, TIANJIN XINGANG, TIANJINXINGANG, CNTXG, CNTSN, 신강, 천진, 텐진
+ZHANGJIAGANG = ZHANGJIGANG, 장가항
+DALIAN = CNDLC, 대련, 다롄
+XIAMEN = CNXMN, AMOY, 하문, 샤먼
+SHEKOU = CNSHK, 셔커우, 사구
+YANTIAN = CNYTN, 염전, 옌톈
+SHENZHEN = CNSZX, 심천, 선전
+NANSHA = CNNSA, 남사
+GUANGZHOU = CNCAN, 광저우, 광주(중국)
+HUANGPU = CNHUA, 황푸
+LIANYUNGANG = CNLYG, 연운항, 롄윈강
+HONGKONG = HONG KONG, HOKONG, HKHKG, 홍콩
+KAOHSIUNG = TWKHH, 가오슝
+KEELUNG = KEE LUNG, TWKEL, 기륭, 지룽
+TAICHUNG = TWTXG, 타이중
+HOCHIMINH = HO CHI MINH, HCM, HCMC, SGN, VNSGN, CATLAI, CAT LAI, 호치민, 호찌민
+HAIPHONG = HAI PHONG, VNHPH, 하이퐁
+DANANG = DA NANG, 다낭
+BANGKOK = THBKK, 방콕
+LAEM CHABANG = LAEMCHABANG, LCB, THLCH, 램차방
+SINGAPORE = SGSIN, 싱가포르, 싱가폴
+PORT KLANG = PORTKELANG, PORT KELANG, PKG, MYPKG, 포트클랑
+PASIR GUDANG = MYPGU, 파시르구당
+PENANG = MYPEN, 페낭
+JAKARTA = TANJUNG PRIOK, IDJKT, 자카르타
+SURABAYA = IDSUB, 수라바야
+MANILA = PHMNL, 마닐라
+YANGON = MMRGN, 양곤
+CHATTOGRAM = CHITTAGONG, BDCGP, 치타공
+NHAVA SHEVA = NHAVASHEVA, JNPT, INNSA, 나바쉐바
+CHENNAI = MADRAS, INMAA, 첸나이
+TOKYO = JPTYO, 도쿄, 동경
+YOKOHAMA = JPYOK, 요코하마
+OSAKA = JPOSA, 오사카
+KOBE = JPUKB, 고베
+NAGOYA = JPNGO, 나고야
+HAKATA = FUKUOKA, JPHKT, 하카타, 후쿠오카
+MOJI = JPMOJ, 모지
+LOS ANGELES = LA, USLAX, 로스앤젤레스
+LONG BEACH = USLGB, 롱비치
+HAMBURG = DEHAM, 함부르크
+ROTTERDAM = NLRTM, 로테르담`;
+
+const LINKS=`HMM = https://www.hmm21.com
+PANOCEAN = https://www.panocean.com
+SINOKOR = https://www.sinokor.co.kr
+HEUNG-A = https://www.heungaline.com
+KMTC = https://www.ekmtc.com
+CK = https://www.ckline.co.kr
+DONGJIN = https://www.djship.co.kr
+DONGYOUNG = https://www.pcsline.co.kr
+NAMSUNG = https://www.namsung.co.kr
+PANCON = https://www.pancon.co.kr
+장금 = https://www.sinokor.co.kr
+범주 = https://www.pancon.co.kr
+SM LINE = https://www.smlines.com
+SITC = https://www.sitcline.com
+COSCO = https://elines.coscoshipping.com
+EVERGREEN = https://www.shipmentlink.com
+YANG MING = https://www.yangming.com
+WAN HAI = https://www.wanhai.com
+TS LINES = https://www.tslines.com
+ONE = https://ecomm.one-line.com/one-ecom/schedule/point-to-point
+MAERSK = https://www.maersk.com/schedules/
+MSC = https://www.msc.com/en/search-a-schedule
+CMA CGM = https://www.cma-cgm.com/ebusiness/schedules
+HAPAG-LLOYD = https://www.hapag-lloyd.com/en/online-business/schedule/interactive-schedule.html
+OOCL = https://www.oocl.com
+ZIM = https://www.zim.com/schedules`;
+
+const SAMPLE=[
+['AREA','POL','POD','CARRIER','20FT','40FT','발생항목','기본항목','VALID DATE','확인일자','확인자','S/C NO.','ROUTE/REMARK'],
+['ASIA','HOCHIMINH','BUSAN','PANOCEAN',50,100,'LSS 별도','BAF, CAF, CIC','2026-12-31','2026-12-01','예시','SC-SGN-001',''],
+['ASIA','HO CHI MINH','PUSAN','DONGYOUNG',50,100,'선적지 LSS 별도','BAF, CAF, CIC','2026-12-31','2026-12-01','예시','SC-SGN-002',''],
+['ASIA','HOCHIMINH','BUSAN','CK',100,200,'CLS 별도','BAF, CAF, CIC','2026-12-31','2026-12-01','예시','SC-SGN-003',''],
+['ASIA','HOCHIMINH','BUSAN','DONGJIN',100,200,'LSS 별도','BAF, CAF, CIC','2026-12-31','2026-12-01','예시','진행시 생성 요청',''],
+['ASIA','HOCHIMINH','BUSAN','PANOCEAN',70,140,'LSS 별도','BAF, CAF, CIC','2026-11-30','2026-11-01','예시','SC-SGN-001',''],
+['ASIA','HOCHIMINH (REEFER)','BUSAN','DONGJIN',900,1500,'선적지 LSS 별도','BAF, CAF, CIC','2026-12-31','2026-12-01','예시','',''],
+['N.CHINA','SHANGHAI','BUSAN','DONGJIN',240,480,'ALL-IN','BAF, CAF, CIC, 선적지 LSS','2026-12-31','2026-12-01','예시','',''],
+['N.CHINA','SHANGHAI','BUSAN','HEUNG-A',230,460,'선적지 LSS 별도','BAF, CAF, CIC','2026-12-31','2026-12-01','예시','',''],
+['N.CHINA','QINGDAO','INCHEON','NAMSUNG',90,180,'LSS 별도','BAF, CAF, CIC','2026-12-31','2026-12-01','예시','','']];
+const SAMPLE_CT=[['','선사','선사영업사원','연락처','메일주소',''],['','팬오션','김예시책임','010-0000-0001','sample@example.com',''],['','동영','이예시선임','010-0000-0002','sample@example.com',''],['','동진','박예시계장','010-0000-0003','sample@example.com','진행시 별도 확인'],['','CK','최예시선임','010-0000-0004','sample@example.com',''],['','흥아(북중국)','정예시대리','010-0000-0005','sample@example.com',''],['','남성','한예시선임','010-0000-0006','sample@example.com','']];
+const KO={PANOCEAN:'팬오션',DONGYOUNG:'동영',DONGJIN:'동진',CK:'천경',HEUNGA:'흥아',NAMSUNG:'남성',KMTC:'고려해운',PANCON:'범주',SMLINE:'SM상선'};
+const KO2EN={'팬오션':'PANOCEAN','동영':'DONGYOUNG','동진':'DONGJIN','천경':'CK','흥아':'HEUNG-A','남성':'NAMSUNG','고려해운':'KMTC','범주':'PANCON','장금':'장금','SM상선':'SM LINE'};
+const AREA_KO={'일본':'JAPAN','북중국':'N.CHINA','남중국':'S.CHINA','아시아':'ASIA','동남아':'ASIA','홍콩':'HONGKONG','대만':'TAIWAN','러시아':'RUSSIA'};
+
+const HINT=[['surt',/^SURCHARGE\/TEU|^기타SURCHARGE/],['etc',/^기타$/],['next',/다음적용/],['memo',/확인메모/],['srcdoc',/근거공문/],['pay',/징수처/],['lss',/^LSS/],['sur',/SURCHARGE|할증|부대|발생항목/],['items',/기본항목|비용항목|포함항목|CHARGEITEM|^항목/],['checked',/확인일/],['checker',/확인자/],['area',/^AREA|^지역/],['contact',/담당|CONTACT|PIC/],['remark',/비고|REMARK|NOTE|메모/],['sc',/S\/?C|계약/],['cur',/통화|^CUR/],['month',/^월$|적용월|기준월|년월|MONTH/],['valid',/VALID|유효|만료|기한/],['carrier',/^(선사|CARRIER|LINE|라인|SHIPPINGLINE|LINER)/],['pol',/^POL|선적항|출발항|LOADING/],['pod',/^POD|도착항|양하항|DISCHARGE|^DEST/],['cntr',/^(컨테이너|CNTR|CONTAINER|규격|사이즈|SIZE|TYPE|EQ)/],['wide',/^(20|40|45)/],['rate',/운임|^O\/?F|OCEANFREIGHT|^RATE|금액/]];
+const ROLES=[['','쓰지 않음'],['carrier','선사'],['pol','POL'],['pod','POD'],['month','해당월'],['valid','VALID'],['cntr','컨테이너 구분'],['rate','운임'],['wide','컨테이너별 운임'],['cur','통화'],['lss','LSS (/TEU)'],['surt','SURCHARGE (/TEU)'],['etc','기타'],['pay','할증 징수처'],['next','다음 적용'],['srcdoc','근거 공문'],['memo','공문 확인 메모'],['sur','발생항목 (SURCHARGE)'],['items','기본항목'],['area','AREA'],['checked','확인일자'],['checker','확인자'],['sc','S/C NO.'],['contact','담당자'],['remark','비고']];
+const key=s=>String(s??'').toUpperCase().replace(/[\s_.\-()'’"]/g,'');
+
+let fromFile=false,cur=null,meta=null,db=null,canPub=false,pubArm=false;
+let contacts=[],ctRaw=null,aliasMap={},linkList=[],sheet=null,roles=[],rows=[],srcName='',merged={};
+const sel={pol:'',pod:'',mon:'',cntr:''};
+
+function buildAlias(){aliasMap={};for(const t of [PORTS,$('alias').value])for(const ln of t.split('\n')){const [std,rest]=ln.split('=');if(!rest)continue;const s=std.trim().toUpperCase();aliasMap[key(s)]=s;for(const a of rest.split(','))if(a.trim())aliasMap[key(a)]=s}}
+function buildLinks(){linkList=[];for(const t of [$('links').value,LINKS])for(const ln of t.split('\n')){const i=ln.indexOf('=');if(i<1)continue;const u=ln.slice(i+1).trim();if(/^https?:\/\//.test(u))linkList.push([key(ln.slice(0,i)),u])}}
+function port(raw){let u=String(raw??'').trim().toUpperCase();if(!u)return '';u=u.replace(/\(\s*(REEFER|RF)\s*\)/g,'').trim();const tries=[u,u.split(',')[0],u.replace(/\(.*?\)/g,''),u.replace(/(PORT|항)$/,'')];for(const t of tries){const k=key(t);if(aliasMap[k])return aliasMap[k]}return u.split(',')[0].replace(/\s+/g,' ').trim()}
+function buildContacts(aoa){contacts=[];if(!aoa)return;let hi=aoa.findIndex(r=>(r||[]).some(v=>String(v).trim()==='선사'));if(hi<0)return;const h=aoa[hi].map(v=>String(v??'').trim());const ci=h.indexOf('선사'),pi=h.findIndex(v=>/사원|담당/.test(v)),ti=h.findIndex(v=>/연락|전화|TEL/i.test(v)),mi=h.findIndex(v=>/메일|MAIL/i.test(v));const ui=h.findIndex(v=>/스케줄|URL/i.test(v));let ni=-1;for(let k=Math.max(ci,pi,ti,mi)+1;k<h.length;k++){if(k!==ui&&!h[k]){ni=k;break}}
+ for(const r of aoa.slice(hi+1)){const nm=String(r[ci]??'').trim();if(!nm)continue;const m=nm.match(/^(.*?)\s*\((.*)\)\s*$/);const base=(m?m[1]:nm).trim();const areas=m?m[2].split(/[,\/·]/).map(a=>AREA_KO[a.trim()]||a.trim().toUpperCase()):[];const g=i=>i>=0?String(r[i]??'').trim():'';contacts.push({en:key(KO2EN[base]||base),areas,name:nm,person:g(pi),tel:g(ti),mail:g(mi),url:/^https:\/\//i.test(g(ui))?g(ui):'',note:ni>=0?g(ni):''})}}
+function contactFor(car,area){const c=contacts.filter(x=>x.en===key(car));return c.find(x=>x.areas.includes(area))||c.find(x=>!x.areas.length)||null}
+function cntrName(h){const k=key(h).replace(/운임|RATE|OF$/g,'');const m=k.match(/^(20|40|45)/);if(!m)return k||'전체';if(/HC|HQ/.test(k))return m[1]+'HC';if(/RF|RH|REEF/.test(k))return m[1]+'RF';return m[1]+'FT'}
+function rfName(c,rf){return rf?c.replace(/FT$|HC$/,'')+'RF':c}
+function money(v){if(typeof v==='number')return isFinite(v)?{n:v,c:''}:null;const s=String(v??'').trim();if(!s)return null;const m=s.replace(/,/g,'').match(/-?\d+(\.\d+)?/);if(!m)return null;const c=/KRW|원|₩/.test(s)?'KRW':/EUR|€/.test(s)?'EUR':/USD|\$/.test(s)?'USD':'';return {n:+m[0],c}}
+function ym(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function month(v){if(v instanceof Date&&!isNaN(v))return ym(v);if(typeof v==='number'){if(v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')}if(v>=190001&&v<=210012)return Math.floor(v/100)+'-'+String(v%100).padStart(2,'0');if(v>=1&&v<=12)return v+'월'}const s=String(v??'').trim();if(!s)return '';let m=s.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0');m=s.match(/(\d{2})\s*년\s*(\d{1,2})\s*월/);if(m)return '20'+m[1]+'-'+m[2].padStart(2,'0');m=s.match(/(\d{1,2})\s*[\/.]\s*\d{1,2}\s*$/);if(m&&+m[1]<=12)return +m[1]+'월';m=s.match(/^(\d{1,2})\s*월/);if(m)return +m[1]+'월';return s}
+function monLabel(m){const r=m.match(/^(\d{4})-(\d{2})$/);return r?`${r[1]}년 ${+r[2]}월`:m}
+function dateText(v){if(typeof v==='number'&&v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');return String(v??'').trim()}
+
+function guess(head){const used=new Set();return head.map(h=>{const k=key(h);if(!k)return '';for(const [r,re] of HINT){if(r!=='wide'&&used.has(r))continue;if(re.test(k)){if(r!=='wide')used.add(r);return r}}return ''})}
+function findHeader(aoa){let best=0,bi=0;for(let i=0;i<Math.min(aoa.length,25);i++){const sc=guess(aoa[i]||[]).filter(Boolean).length;if(sc>best){best=sc;bi=i}}return bi}
+
+function parse(){
+  const aoa=sheet.aoa,hi=sheet.hi,head=aoa[hi]||[];rows=[];merged={};
+  const col=r=>roles.indexOf(r),cell=(row,r)=>{const i=col(r);return i<0?'':row[i]};
+  const wide=roles.map((r,i)=>r==='wide'?i:-1).filter(i=>i>=0);
+  for(let i=hi+1;i<aoa.length;i++){const row=aoa[i]||[];const carrier=String(cell(row,'carrier')??'').trim().toUpperCase();const pr=cell(row,'pol'),dr=cell(row,'pod');if(!carrier||!String(pr).trim()||!String(dr).trim())continue;
+    const pol=port(pr),pod=port(dr),rf=/REEFER|\(\s*RF\s*\)/i.test(pr+' '+dr);for(const [r,p] of [[pr,pol],[dr,pod]]){const t=String(r).trim().toUpperCase().replace(/\s*\(\s*(REEFER|RF)\s*\)/,'');if(t!==p)(merged[p]=merged[p]||new Set()).add(String(r).trim())}
+    const vRaw=cell(row,'valid');const mon=col('month')>=0?month(cell(row,'month')):month(vRaw);
+    const area=String(cell(row,'area')??'').trim().toUpperCase();const ct=contactFor(carrier,area);
+    const base={carrier,pol,pod,area,ct,checked:dateText(cell(row,'checked')),checker:String(cell(row,'checker')??'').trim(),mon:mon||'월 미지정',valid:dateText(vRaw),lss:String(cell(row,'lss')??'').trim(),surt:String(cell(row,'surt')??'').trim(),etc:String(cell(row,'etc')??'').trim(),pay:String(cell(row,'pay')??'').trim(),next:String(cell(row,'next')??'').trim(),srcdoc:String(cell(row,'srcdoc')??'').trim(),memo:String(cell(row,'memo')??'').trim(),sur:String(cell(row,'sur')??'').trim(),items:String(cell(row,'items')??'').trim(),sc:String(cell(row,'sc')??'').trim(),contact:String(cell(row,'contact')??'').trim(),remark:String(cell(row,'remark')??'').trim(),cur:String(cell(row,'cur')??'').trim().toUpperCase(),rates:{}};
+    if(wide.length){for(const i2 of wide){const m=money(row[i2]);if(m)base.rates[rfName(cntrName(head[i2]),rf)]=m}}
+    else{const m=money(cell(row,'rate'));if(m)base.rates[rfName(col('cntr')>=0?cntrName(cell(row,'cntr')):'전체',rf)]=m}
+    if(Object.keys(base.rates).length)rows.push(base)}
+  // 세로형(컨테이너 구분 열)이면 같은 선사·구간·월·S/C 줄을 합쳐 카드에 20/40을 같이 보여 준다
+  if(!wide.length){const g=new Map();for(const r of rows){const k=[r.carrier,r.pol,r.pod,r.mon,r.sc,r.sur].join('|');if(g.has(k))Object.assign(g.get(k).rates,r.rates);else g.set(k,r)}rows=[...g.values()]}
+  const mg=Object.entries(merged).map(([p,s])=>p+' ← '+[...s].join(', '));
+  $('merged').textContent=mg.length?'이 파일에서 통일한 항구명: '+mg.join(' · '):'이 파일에서는 통일할 항구명이 없었습니다.';
+}
+
+function curOf(r,m){return (m.c||r.cur||'USD')}
+const uniq=a=>[...new Set(a)].filter(Boolean).sort((x,y)=>String(x).localeCompare(String(y),'ko'));
+function fill(id,vals,cur,label){const s=$(id);s.innerHTML=vals.map(v=>`<option value="${esc(v)}">${esc(label?label(v):v)}</option>`).join('');s.value=vals.includes(cur)?cur:(vals[0]??'');return s.value}
+function today(){const d=new Date();return ym(d)}
+function cntrOrder(a){const o=['20FT','40FT','40HC','45HC','20RF','40RF'];return a.sort((x,y)=>(o.indexOf(x)+99)%99-(o.indexOf(y)+99)%99||x.localeCompare(y))}
+
+let lcData=[],lcObs=[],lcC='';
+function drawLine(sv,d){const W=sv.parentElement.clientWidth,H=sv.parentElement.clientHeight;if(!W||!d)return;const pts=d.pts,n=pts.length;if(!n){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="lcm">데이터 없음</text>`;return}
+  const sm=W<600,L=sm?44:64,Rr=sm?18:30,T=34,B=sm?58:76,iw=W-L-Rr,ih=H-T-B;const mx=Math.max(...pts.map(p=>p.v))*1.18||1;
+  const tight=n>1&&iw/(n-1)<56;const X=i=>n===1?L+iw/2:L+i*iw/(n-1),Y=v=>T+ih-(v/mx)*ih;const step=Math.pow(10,Math.floor(Math.log10(mx/4)));const gs=[1,2,2.5,5,10].map(m=>m*step).find(g=>mx/g<=5)||step*10;
+  let g='';for(let v=0;v<=mx;v+=gs){g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" class="lcg"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" class="lcm">${Math.round(v).toLocaleString()}</text>`}
+  const path=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(p.v).toFixed(1)).join('');
+  const lab=pts.map((p,i)=>{const x=X(i),y=Y(p.v),cur=p.mo===sel.mon;const mon=monLabel(p.mo).replace(/^\d{4}년 /,'');let who=p.who.slice(0,2).map(w=>sm?w.slice(0,7):w);if(p.who.length>2)who[1]+=' 외 '+(p.who.length-1);if(tight)who=cur?[p.who[0].slice(0,9)+(p.who.length>1?' 외 '+(p.who.length-1):'')]:[];const ta=tight&&cur&&i===n-1?'end':'middle',tx=ta==='end'?x+6:x;
+    return `<circle cx="${x}" cy="${y}" r="${cur?6:4}" class="${cur?'lcpc':'lcp'}"><title>${esc(mon)} ${esc(p.cu)} ${esc(Math.round(p.v).toLocaleString())} · ${esc(p.who.join(', '))}</title></circle>
+<text x="${x}" y="${y-11}" text-anchor="middle" class="lcv${cur?' cur':''}">${sm?'':esc(p.cu)+' '}${esc(Math.round(p.v).toLocaleString())}</text>
+<text x="${x}" y="${H-B+20}" text-anchor="middle" class="lcx${cur?' cur':''}">${esc(tight?mon.replace('월',''):mon)}</text>
+${who.map((w,j)=>`<text x="${tx}" y="${H-B+37+j*15}" text-anchor="${ta}" class="lcw">${esc(w)}</text>`).join('')}`}).join('');
+  sv.innerHTML=`<g>${g}</g><line x1="${L}" x2="${W-Rr}" y1="${Y(0)}" y2="${Y(0)}" class="lca"/><path d="${path}" class="lcl"/>${lab}`}
+function num(v){v=String(v??'').trim().replace(/,/g,'');return /^-?\d+(\.\d+)?$/.test(v)?+v:0}
+function tot(r,c){const m=r.rates[c];if(!m)return null;const k=/^(40|45)/.test(c)?2:1;return m.n+(num(r.lss)+num(r.surt))*k}
+function money2(cu,n){return esc(cu)+' '+esc(Math.round(n).toLocaleString())}
+function remark(r){return [r.etc,r.remark].map(x=>String(x||'').trim()).filter(Boolean).join(' / ')}
+let prevMin={};
+function prevMon(m){const x=/^(\d{4})-(\d{2})$/.exec(m||'');if(!x)return '';let y=+x[1],mo=+x[2]-1;if(!mo){y--;mo=12}return y+'-'+String(mo).padStart(2,'0')}
+function momHtml(c,cu,t){const p=prevMin[c];if(!p||!p.m)return '';const ml=+p.m.slice(5)+'월';
+  if(p.v==null)return `<div class="mom">${ml} 운임 없음</div>`;const d=Math.round((t-p.v)*100)/100;
+  if(!d)return `<div class="mom">전월(${ml}) 최저가와 같음</div>`;
+  return `<div class="mom ${d>0?'up':'dn'}">전월(${ml}) 최저가 대비 ${d>0?'▲':'▼'} ${esc(cu)} ${esc(Math.abs(d).toLocaleString())}</div>`}
+const isUnk=v=>/확인/.test(String(v??''));
+function unk(r){return isUnk(r.lss)||isUnk(r.surt)}
+const prefer=a=>{const ok=a.filter(r=>!unk(r));return ok.length?ok:a};
+const amt=(v,k)=>isUnk(v)?'<span class="need">확인필요</span>':esc((num(v)*k).toLocaleString());
+function brk(r,c){const m=r.rates[c],k=/^(40|45)/.test(c)?2:1;return `O/F ${esc(m.n.toLocaleString())} + LSS ${amt(r.lss,k)} + 도착지 SURCHARGE ${amt(r.surt,k)}`}
+function card(r,c,cu){const t=tot(r,c),rm=remark(r);return `<article class="card">
+<div class="ct"><b>${esc(r.carrier)}${KO[key(r.carrier)]?' '+esc(KO[key(r.carrier)]):''}</b><small>${esc(c)} 최저가</small></div>
+<div><div class="k" style="font-size:13px;color:var(--mute)">${esc(c)} 합계 (O/F + LSS + 도착지 SURCHARGE)</div><div class="big">${money2(cu,t)}</div>${momHtml(c,cu,t)}<div class="diff">${brk(r,c)}</div>${unk(r)?'<div class="need" style="font-size:13px;margin-top:4px">LSS 또는 SURCHARGE가 확인필요라 0으로 계산했습니다. 이 구간에 확정 운임이 없어 표시합니다.</div>':''}</div>
+<div class="kv">${r.sc?`<span class="k">S/C NO.</span><span>${esc(r.sc)}</span>`:''}
+<span class="k">VALID DATE</span><span>${r.valid?'~ '+esc(r.valid):'-'}</span>
+<span class="k">선사 영업사원</span><span>${whoH(r)||'-'}${r.ct&&r.ct.mail?'<br>'+esc(r.ct.mail):''}${r.ct&&r.ct.note?'<br><span class="sur">'+esc(r.ct.note)+'</span>':''}</span>
+${r.checked?`<span class="k">확인</span><span>${esc(r.checked)}${r.checker?' · '+esc(r.checker):''}</span>`:''}
+${r.sur?`<span class="k">발생항목</span><span class="sur">${esc(r.sur)}</span>`:''}
+${rm?`<span class="k">REMARK</span><span class="${/확인/.test(rm)?'need':'sur'}">${esc(rm)}</span>`:''}</div>
+<a class="btn" href="${esc(linkFor(r))}" target="_blank" rel="noopener">${esc(r.carrier)} 스케줄 보기 (새 창)</a></article>`}
+function render(){
+  const mons=uniq(rows.map(r=>r.mon)).reverse();
+  if(!mons.includes(sel.mon))sel.mon=mons.includes(today())?today():(mons[0]||'');
+  fill('mon',mons,sel.mon,monLabel);
+  const inMon=rows.filter(r=>r.mon===sel.mon);
+  sel.pol=fill('pol',uniq(inMon.map(r=>r.pol)),sel.pol);
+  sel.pod=fill('pod',uniq(inMon.filter(r=>r.pol===sel.pol).map(r=>r.pod)),sel.pod);
+  const lane=rows.filter(r=>r.pol===sel.pol&&r.pod===sel.pod);
+  const set=lane.filter(r=>r.mon===sel.mon);
+  const cs=cntrOrder(uniq(set.flatMap(r=>Object.keys(r.rates))));
+  $('route').textContent=sel.pol?`${sel.pol} → ${sel.pod} · ${monLabel(sel.mon)}`:'';
+  const winners=new Set();let anyTie=false;
+  const pm=prevMon(sel.mon);prevMin={};
+  const blocks=cs.map(c=>{const has=set.filter(r=>r.rates[c]);const curs=uniq(has.map(r=>curOf(r,r.rates[c])));const cu=curs.includes('USD')?'USD':curs[0];
+    {const q=prefer(lane.filter(r=>r.mon===pm&&r.rates[c]&&curOf(r,r.rates[c])===cu));prevMin[c]=q.length?{v:Math.min(...q.map(r=>tot(r,c))),m:pm}:{v:null,m:pm}}
+    const pool=prefer(has.filter(r=>curOf(r,r.rates[c])===cu));if(!pool.length)return '';const min=Math.min(...pool.map(r=>tot(r,c)));const win=pool.filter(r=>tot(r,c)===min);
+    win.forEach(r=>winners.add(r));if(win.length>1)anyTie=true;
+    return `<section class="blk"><h3>${esc(c)} 최저가${win.length>1?` <span class="pill">동률 ${win.length}개 선사</span>`:''}</h3><div class="cards">${win.map(r=>card(r,c,cu)).join('')}</div></section>`}).join('');
+  const tie=$('tie');tie.hidden=true;
+  $('cards').innerHTML=blocks||`<div class="panel empty">${rows.length?'이 조건에는 운임이 없습니다. 월을 바꿔 보세요.':'운임 데이터가 없습니다. 엑셀을 올려 주세요.'}</div>`;
+  const c20=cs.find(c=>/^20/.test(c))||cs[0];const ord=[c20,...cs.filter(c=>c!==c20)];
+  const all=set.slice().sort((a,b)=>{if(unk(a)!==unk(b))return unk(a)?1:-1;for(const c of ord){const x=tot(a,c)??1e12,y=tot(b,c)??1e12;if(x!==y)return x-y}return String(a.carrier).localeCompare(String(b.carrier))});
+  const mins={};cs.forEach(c=>{const v=prefer(all).map(r=>tot(r,c)).filter(v=>v!=null);mins[c]=v.length?Math.min(...v):null});
+  tbl=all;if(qSel&&!all.some(r=>rkey(r)===qSel))qSel='';
+  $('cmp').style.setProperty('--n',cs.length);$('cmp').innerHTML=`<thead><tr><th>선택</th><th>선사</th>${cs.map(c=>`<th class="n">${esc(c)} 합계</th>`).join('')}<th>상세내역 (O/F+SURCHARGE /TEU)</th><th>VALID</th><th>REMARK</th><th>선사 영업사원</th><th>스케줄</th></tr></thead><tbody>`+
+   (all.length?all.map((r,i)=>{const rm=remark(r),on=rkey(r)===qSel;return `<tr${on?' class="sel"':''}><td class="c0"><input type="checkbox" class="qck" data-i="${i}" aria-label="${esc(r.carrier)} 운임으로 견적 작성"${on?' checked':''}></td><td class="c1"><b>${esc(r.carrier)}</b></td>${cs.map(c=>{const t=tot(r,c);return `<td data-l="${esc(c)}" class="n ct2${t!=null&&t===mins[c]&&(!unk(r)||prefer(all).includes(r))?' lo':''}">${r.rates[c]?money2(curOf(r,r.rates[c]),t)+(unk(r)?'<br><span class="need" style="font-size:12px">확인필요</span>':''):''}</td>`}).join('')}<td class="mx" data-l="상세">O/F ${cs.map(c=>r.rates[c]?esc(r.rates[c].n.toLocaleString()):'-').join(' / ')} · LSS ${amt(r.lss,1)} · 도착지 SURCHARGE ${amt(r.surt,1)}</td><td class="mx" data-l="VALID" style="white-space:nowrap">${esc(r.valid)}</td><td class="mx ${/확인/.test(rm)?'need':''}" data-l="REMARK">${esc(rm)}</td><td class="mx" data-l="영업사원">${whoH(r)||'-'}</td><td class="mx" data-l="스케줄"><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">열기</a></td></tr>`}).join(''):`<tr><td colspan="${cs.length+7}">이 조건에는 운임이 없습니다.</td></tr>`)+'</tbody>';
+  renderQuote();
+  const ms=uniq(lane.map(r=>r.mon));
+  lcData=cs.map(c=>{const k=/^(40|45)/.test(c)?2:1;return {c,pts:ms.map(mo=>{const q=prefer(lane.filter(r=>r.mon===mo&&r.rates[c]));if(!q.length)return null;const mn=Math.min(...q.map(r=>tot(r,c)));return {mo,v:mn,cu:curOf(q[0],q[0].rates[c]),who:q.filter(r=>tot(r,c)===mn).map(r=>r.carrier)}}).filter(Boolean)}});
+  lcObs.forEach(o=>o.disconnect());lcObs=[];
+  if(!lcData.some(d=>d.c===lcC))lcC=(lcData[0]||{}).c||'';
+  fill('lcSel',lcData.map(d=>d.c),lcC,c=>c+' 월별 최저가 운임');
+  $('trend').innerHTML=lcData.map((d,i)=>d.c!==lcC?'':`<section class="blk"><h3>${esc(d.c)} 월별 최저가 운임</h3><div class="fig lc"><svg data-i="${i}" role="img" aria-label="${esc(d.c)} 월별 최저 운임 꺾은선 그래프"></svg></div></section>`).join('');
+  $('trend').querySelectorAll('svg').forEach(sv=>{const draw=()=>drawLine(sv,lcData[+sv.dataset.i]);const ro=new ResizeObserver(draw);ro.observe(sv.parentElement);lcObs.push(ro)});
+}
+function lssText(r){if(!roles.includes('lss'))return '<span class="wait">자료 추가 예정</span>';if(!r.lss)return '-';return '<b>'+esc(r.lss)+'</b>'+(r.pay?' · '+esc(r.pay):'')}
+function teu(v,c){v=String(v??'').trim();if(!v||v==='-')return '-';if(/확인/.test(v))return '<span class="need">'+esc(v)+'</span>';if(/^\d+(\.\d+)?$/.test(v)){const n=+v,m=/^(40|45)/.test(c)?2:1;return '<b>USD '+esc(n.toLocaleString())+'</b>/TEU'+(m>1?' <span class="diff">('+esc(c)+' USD '+esc((n*m).toLocaleString())+')</span>':'')}return '<b>'+esc(v)+'</b>'}
+function xcols(){const t=roles.includes('surt');return [['sur','발생항목'],t?['lss','LSS /TEU']:['lss','LSS 등 할증료'],['surt','SURCHARGE /TEU'],['etc','기타'],['items','기본항목']].filter(c=>roles.includes(c[0]))}
+function xcell(r,k){if(k==='sur')return '<span class="sur">'+esc(r.sur)+'</span>';if(k==='lss')return roles.includes('surt')?teu(r.lss,sel.cntr):lssText(r)+(r.memo?'<br><span class="sur" style="font-size:13px">'+esc(r.memo)+'</span>':'');if(k==='surt')return teu(r.surt,sel.cntr);if(k==='etc')return '<span class="'+(/확인/.test(r.etc)?'need':'')+'">'+esc(r.etc)+'</span>';return esc(r[k])}
+function whoH(r){if(r.contact)return esc(r.contact).replace(/\s*·\s*/g,'<br>');if(!r.ct)return '';return [r.ct.person,r.ct.tel].filter(Boolean).map(esc).join('<br>')}
+function who(r){if(r.contact)return r.contact;if(!r.ct)return '';return [r.ct.person,r.ct.tel].filter(Boolean).join(' · ')}
+function linkFor(r){const u=(r.ct&&r.ct.url)||(contacts.find(x=>x.en===key(r.carrier)&&x.url)||{}).url;return u||link(r.carrier)}
+function link(c){const k=key(c);for(const [n,u] of linkList)if(k===n||k.startsWith(n)||n.startsWith(k))return u;return 'https://www.google.com/search?q='+encodeURIComponent(c+' 선박 스케줄')}
+
+function drawMap(){const head=sheet.aoa[sheet.hi]||[];$('map').innerHTML=head.map((h,i)=>String(h??'').trim()?`<label>${esc(h)}<select data-i="${i}">${ROLES.map(([v,t])=>`<option value="${v}"${roles[i]===v?' selected':''}>${t}</option>`).join('')}</select></label>`:'').join('')}
+function load(aoa,name,keepRoles,cts){ctRaw=cts||null;buildContacts(ctRaw);const hi=findHeader(aoa);sheet={aoa,hi};roles=keepRoles||guess(aoa[hi]||[]);srcName=name;parse();drawMap();
+  const need=['carrier','pol','pod'].filter(r=>!roles.includes(r));const w=!roles.includes('wide')&&!roles.includes('rate');
+  const msg=$('msg');msg.hidden=!(need.length||w);if(need.length||w){msg.textContent='엑셀에서 선사·POL·POD·20FT·40FT 머리글을 찾지 못했습니다. 4행 머리글 이름을 확인해 주세요.'}
+  $('src').textContent=name?`데이터: ${name} · ${rows.length.toLocaleString()}건`:`예시 데이터 ${rows.length}건(담당자도 예시)으로 보는 중입니다. 운임 엑셀을 올리면 그 파일로 바뀝니다.`;render()}
+
+// SheetJS가 KST 등에서 날짜를 몇십 초 앞당겨 읽는 문제 보정 (예: 12-31 → 12-30 23:59)
+function fixD(v){if(!(v instanceof Date)||isNaN(v))return v;const t=new Date(v.getTime()+300000);if(t.getHours()===0&&t.getMinutes()<10){t.setHours(0,0,0,0);return t}return v}
+function readFile(f){const rd=new FileReader();rd.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const sn=wb.SheetNames.find(n=>/가공/.test(n))||wb.SheetNames.find(n=>n.replace(/\s/g,'')==='해상수입운임')||wb.SheetNames[0];const ws=wb.Sheets[sn];
+  for(const m of ws['!merges']||[]){const tl=ws[XLSX.utils.encode_cell(m.s)];if(!tl)continue;for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++){const a=XLSX.utils.encode_cell({r,c});if(!ws[a])ws[a]={...tl}}}
+  const aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(fixD));const cn=wb.SheetNames.find(n=>/담당/.test(n));let cts=null;if(cn){const cw=wb.Sheets[cn];for(const m of cw['!merges']||[]){const tl=cw[XLSX.utils.encode_cell(m.s)];if(!tl)continue;for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++){const a=XLSX.utils.encode_cell({r,c});if(!cw[a])cw[a]={...tl}}}cts=XLSX.utils.sheet_to_json(cw,{header:1,raw:false,defval:''})}const nm=f.name+(sn?' · '+sn.trim()+' 시트':'')+(cn?' + '+cn+' 시트':'');load(aoa,nm,null,cts);fromFile=true;cur={aoa,name:nm,cts};pubUI();runCheck();
+  try{store.set('rl_data',JSON.stringify({name:nm,aoa,cts}))}catch(_){}}catch(err){const m=$('msg');m.hidden=false;m.textContent='파일을 읽지 못했습니다: '+err.message}};rd.readAsArrayBuffer(f)}
+
+$('file').addEventListener('change',e=>{if(e.target.files[0])readFile(e.target.files[0])});
+const dz=document.body;dz.addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});dz.addEventListener('dragleave',()=>$('drop').classList.remove('over'));dz.addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');const f=e.dataTransfer.files[0];if(f)readFile(f)});
+$('reset').addEventListener('click',()=>{try{localStorage.removeItem('rl_data')}catch(_){}fromFile=false;cur=null;pubUI();if(meta)loadShared();else loadBase()});
+$('pub').addEventListener('click',publish);
+$('lcSel').addEventListener('change',e=>{lcC=e.target.value;render()});
+for(const id of ['pol','pod','mon'])$(id).addEventListener('change',e=>{sel[id]=e.target.value;render()});
+
+$('map').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;roles[+s.dataset.i]=s.value;parse();render()});
+$('alias').addEventListener('input',()=>{store.set('rl_alias',$('alias').value);buildAlias();if(sheet){parse();render()}});
+$('links').addEventListener('input',()=>{store.set('rl_links',$('links').value);buildLinks();render()});
+$('copyTpl').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SAMPLE[0].join('\t'));e.target.textContent='복사했습니다'}catch(_){e.target.textContent='복사가 막혀 있습니다'}});
+
+$('alias').value=store.get('rl_alias')||'';$('links').value=store.get('rl_links')||'';
+buildAlias();buildLinks();
+let saved=null;
+let base=null;
+let basePorts=new Set();
+function runCheck(){const L=[];const mons=uniq(rows.map(r=>r.mon).filter(m=>/^\d{4}-\d{2}$/.test(m)));const lm=mons[mons.length-1]||'';const cur2=rows.filter(r=>r.mon===lm);
+  const ex=(a,n=6)=>a.slice(0,n).join(', ')+(a.length>n?` 외 ${a.length-n}건`:'');const rt=r=>`${r.carrier} ${r.pol}→${r.pod}`;
+  const nv=rows.filter(r=>r.mon==='월 미지정');L.push(nv.length?['bad',`VALID 날짜가 없거나 읽을 수 없는 운임 ${nv.length}건`,ex(nv.map(rt))]:['ok','VALID 날짜 모두 정상']);
+  const uk=cur2.filter(unk);L.push(uk.length?['bad',`${monLabel(lm)} LSS·SURCHARGE 확인필요 ${uk.length}건 (최저가 계산에서 빠집니다)`,ex(uk.map(rt))]:['ok',`${monLabel(lm)} 확인필요 운임 없음`]);
+  if(basePorts.size){const np=uniq(rows.flatMap(r=>[r.pol,r.pod]).filter(p=>!basePorts.has(p)));L.push(np.length?['bad',`처음 보는 항구명 ${np.length}개 (철자가 다르면 따로 나옵니다)`,ex(np,12)]:['ok','항구명 모두 기존과 같음'])}
+  const nc=uniq(cur2.filter(r=>!r.ct).map(r=>r.carrier));L.push(nc.length?['bad',`"선사별 담당자" 시트에 담당자가 없는 선사 ${nc.length}곳`,ex(nc,12)]:['ok','모든 선사에 담당자 있음']);
+  const low=cur2.filter(r=>Object.values(r.rates).some(m=>m.n>0&&m.n<30));L.push(low.length?['bad',`${monLabel(lm)} O/F가 30 미만인 운임 ${low.length}건 (입력 실수인지 확인)`,ex(low.map(r=>rt(r)+' '+Object.entries(r.rates).map(([c,m])=>c+' '+m.n).join('/')))]:['ok','비정상적으로 낮은 운임 없음']);
+  $('chkSum').textContent=`최신 ${monLabel(lm)} · ${cur2.length.toLocaleString()}건 · 구간 ${new Set(cur2.map(r=>r.pol+'|'+r.pod)).size}개`;
+  $('chkList').innerHTML=L.map(([k,t,d])=>`<li class="${k}">${esc(t)}${d?`<small>${esc(d)}</small>`:''}</li>`).join('');$('chk').hidden=false}
+$('chkClose').addEventListener('click',()=>{$('chk').hidden=true});
+function loadBase(){if(base){load(revive(base.aoa),String(base.name||''),null,base.cts||null);rows.forEach(r=>{basePorts.add(r.pol);basePorts.add(r.pod)});$('src').textContent=`기본 운임: ${base.name||''} · ${rows.length.toLocaleString()}건`}else load(SAMPLE,'',null,SAMPLE_CT)}
+load(SAMPLE,'',null,SAMPLE_CT);$('src').textContent='운임을 불러오는 중입니다…';
+unlockData().then(d=>{if(d&&Array.isArray(d.lc)){LC0=d.lc;if(!jget('rl_lc',null))lc=LC0.map(r=>r.slice())}return d}).then(d=>{if(d&&Array.isArray(d.aoa)){base=d;try{const hi=findHeader(d.aoa),H=(d.aoa[hi]||[]).map(x=>String(x).trim().toUpperCase()),ip=H.indexOf('POL'),id=H.indexOf('POD');if(ip>=0&&id>=0)for(const rw of d.aoa.slice(hi+1)){for(const i of [ip,id]){const v=String(rw[i]??'').trim();if(v)basePorts.add(port(v))}}}catch(_){}}}).catch(()=>{}).finally(()=>{if(fromFile||meta)return;if(saved&&saved.aoa){fromFile=true;cur={aoa:revive(saved.aoa),name:saved.name,cts:saved.cts};load(cur.aoa,saved.name,null,saved.cts);pubUI()}else loadBase()});
+function say(t){const m=$('msg');m.hidden=!t;m.textContent=t||''}
+function pubUI(){const b=$('pub');b.hidden=!(canPub&&fromFile&&db);b.disabled=false;pubArm=false;b.textContent='이 파일을 모두에게 반영';$('reset').textContent=meta?'공유 데이터로 돌아가기':'기본 운임으로 돌아가기'}
+const revive=a=>a.map(r=>Array.isArray(r)?r.map(v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)?new Date(v):v):r);
+async function loadShared(){if(!db)return;const t=setTimeout(()=>say('회사 공유 운임을 아직 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'),10000);
+  try{const m=await db.doc('rates/current').get();clearTimeout(t);if(!m.exists){meta=null;pubUI();return}
+    const d=m.data();const n=+d.parts||0;const ps=[];for(let i=0;i<n;i++)ps.push(db.doc('rates/'+d.version+'-'+i).get());
+    const got=await Promise.all(ps);let aoa=[];for(const p of got){if(!p.exists)throw new Error('공유 데이터 일부가 비어 있습니다');aoa=aoa.concat(JSON.parse(String(p.data().aoa)))}
+    meta=d;if(fromFile){pubUI();return}
+    load(revive(aoa),String(d.name||''),null,d.cts?JSON.parse(String(d.cts)):null);
+    const at=String(d.at||'').slice(0,10);$('src').textContent=`회사 공유 운임: ${d.name||''} · ${rows.length.toLocaleString()}건${at?' · '+at+' 반영':''}`;say('');pubUI()}
+  catch(e){clearTimeout(t);say('공유 운임을 불러오지 못했습니다: '+(e&&e.message||e))}}
+async function publish(){const b=$('pub');if(!cur||!db)return;if(!pubArm){pubArm=true;b.textContent='한 번 더 누르면 모두에게 반영됩니다';return}
+  b.disabled=true;b.textContent='반영 중…';
+  try{const version='v'+Date.now();const rowsA=cur.aoa;const chunks=[];let curC=[],size=0;
+    for(const r of rowsA){const j=JSON.stringify(r).length;if(size+j>60000&&curC.length){chunks.push(curC);curC=[];size=0}curC.push(r);size+=j+1}if(curC.length)chunks.push(curC);
+    for(let i=0;i<chunks.length;i++){b.textContent=`반영 중… ${i+1}/${chunks.length}`;await db.doc('rates/'+version+'-'+i).set({version,i,aoa:JSON.stringify(chunks[i])})}
+    const old=meta;const nm=cur.name;
+    await db.doc('rates/current').set({version,parts:chunks.length,name:nm,at:new Date().toISOString(),cts:JSON.stringify(cur.cts||null),rows:rows.length});
+    if(old&&old.version)for(let i=0;i<(+old.parts||0);i++){try{await db.doc('rates/'+old.version+'-'+i).delete()}catch(_){}}
+    try{localStorage.removeItem('rl_data')}catch(_){}
+    fromFile=false;cur=null;meta=null;say('');await loadShared();say('모두에게 반영했습니다. 동료들은 페이지를 새로고침하면 이 운임을 봅니다.')}
+  catch(e){b.disabled=false;pubArm=false;b.textContent='이 파일을 모두에게 반영';say('반영하지 못했습니다: '+(e&&e.message||e))}}
+let fbTarget=null,marking=false,fbItems=[];
+function fbDesc(el){const sec=el.closest('section,details,.brand,.head');const h=sec&&sec.querySelector('h2,h3,summary,h1,b');const t=(el.innerText||el.value||'').replace(/\s+/g,' ').trim().slice(0,60);return (h?h.textContent.trim().slice(0,30)+' › ':'')+(t||el.tagName.toLowerCase())}
+function fbRender(){$('fbList').innerHTML=fbItems.length?'<b>남긴 요청 ('+fbItems.length+')</b>'+fbItems.map(x=>`<div><span class="note">${esc(String(x.where||''))}</span><br>${esc(String(x.text||''))}</div>`).join(''):''}
+function fbLocal(){try{return JSON.parse(localStorage.getItem('rl_fb')||'[]')}catch(_){return []}}
+async function fbLoad(){fbItems=fbLocal();if(db){try{const q=await db.collection('feedback').get();fbItems=q.docs.map(d=>d.data()).sort((a,b)=>String(a.at).localeCompare(String(b.at)))}catch(_){}}fbRender()}
+$('fbOpen').addEventListener('click',()=>{$('fbPan').hidden=!$('fbPan').hidden;if(!$('fbPan').hidden)fbLoad()});
+$('fbClose').addEventListener('click',()=>{$('fbPan').hidden=true;stopMark()});
+function stopMark(){marking=false;document.body.classList.remove('marking');document.querySelectorAll('.fbHover').forEach(e=>e.classList.remove('fbHover'));$('fbMark').textContent='화면에서 고를 곳 선택'}
+$('fbMark').addEventListener('click',e=>{e.stopPropagation();if(marking){stopMark();return}marking=true;document.body.classList.add('marking');$('fbMark').textContent='고르는 중… (취소하려면 다시 누르기)'});
+document.addEventListener('mouseover',e=>{if(!marking||e.target.closest('#fbPan,#fbOpen'))return;document.querySelectorAll('.fbHover').forEach(x=>x.classList.remove('fbHover'));e.target.classList.add('fbHover')},true);
+document.addEventListener('click',e=>{if(!marking||e.target.closest('#fbPan,#fbOpen'))return;e.preventDefault();e.stopPropagation();document.querySelectorAll('.fbPick').forEach(x=>x.classList.remove('fbPick'));fbTarget=e.target;fbTarget.classList.add('fbPick');$('fbWhere').textContent='선택한 곳: '+fbDesc(fbTarget);stopMark();$('fbText').focus()},true);
+$('fbSave').addEventListener('click',async()=>{const text=$('fbText').value.trim();const m=$('fbMsg');if(!text){m.hidden=false;m.textContent='요청 내용을 적어 주세요.';return}
+  const item={at:new Date().toISOString(),where:fbTarget?fbDesc(fbTarget):'(위치 선택 안 함)',view:`${sel.pol} → ${sel.pod} · ${sel.mon}`,text};
+  let ok=false;if(db){try{await db.collection('feedback').add(item);ok=true}catch(_){}}
+  if(!ok){const l=fbLocal();l.push(item);try{localStorage.setItem('rl_fb',JSON.stringify(l))}catch(_){}}
+  m.hidden=false;m.textContent=ok?'저장했습니다. Claude가 읽을 수 있어요.':'이 브라우저에만 저장했습니다. 내용을 복사해 대화창에 보내 주세요.';
+  $('fbText').value='';document.querySelectorAll('.fbPick').forEach(x=>x.classList.remove('fbPick'));fbTarget=null;$('fbWhere').textContent='선택한 곳: 없음';fbLoad()});
+(async()=>{try{if(!window.claude||!window.claude.use)return;db=await window.claude.use('db');if(!db)return;const u=await window.claude.use('user');canPub=!!(u&&await u.canEdit());await loadShared();pubUI()}catch(_){}})();
+if(typeof XLSX==='undefined'){$('file').disabled=true;const m=$('msg');m.hidden=false;m.textContent='엑셀 읽기 도구를 불러오지 못했습니다. 새로고침해 주세요.'}
+}
+</script>
+</body>
+</html>
