@@ -700,9 +700,51 @@ function load(aoa,name,keepRoles,cts){ctRaw=cts||null;buildContacts(ctRaw);const
 
 // SheetJS가 KST 등에서 날짜를 몇십 초 앞당겨 읽는 문제 보정 (예: 12-31 → 12-30 23:59)
 function fixD(v){if(!(v instanceof Date)||isNaN(v))return v;const t=new Date(v.getTime()+300000);if(t.getHours()===0&&t.getMinutes()<10){t.setHours(0,0,0,0);return t}return v}
+/* 2027.1~ 새 양식: LSS·SURCHARGE 금액 칸 없이 '발생항목' + AREA별 SURCHARGE 시트. 12월 v4 양식으로 바꿔 계산 */
+const V4H=['AREA','POL','POD','CARRIER','20FT','40FT','LSS (/TEU) ','SURCHARGE (/TEU) ','기타','VALID DATE ','확인일자 ','확인자 ','S/C NO.','ROUTE/REMARK'];
+const POD_CODE={INC:'INCHEON',PUS:'BUSAN',KAN:'KWANGYANG',KWA:'KWANGYANG',PTK:'PYEONGTAEK',USN:'ULSAN',KUN:'KUNSAN'};
+const VN_PORTS=/HAIPHONG|HOCHIMINH|HO CHI MINH|CAT ?LAI|DANANG|DA NANG|CAI ?MEP|QUI ?NHON/,TH_PORTS=/BANGKOK|LAEM ?CHABANG|LAT ?KRABANG/;
+function surTable(ws){if(!ws)return null;const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+  let hi=-1,best=0,c0=0;a.forEach((r,i)=>{const j=r.findIndex(v=>String(v).trim().toUpperCase()==='SURCHARGE');if(j<0)return;const n=r.filter(v=>String(v).trim()).length;if(n>best){best=n;hi=i;c0=j}});if(hi<0||best<3)return null;
+  const codes=a[hi].map(v=>String(v).trim());const T={};
+  for(const r of a.slice(hi+1)){const ar=key(r[c0]);if(!ar)continue;T[ar]={};codes.forEach((cd,j)=>{if(j<=c0||!cd)return;const m=String(r[j]??'').replace(/,/g,'').match(/\d+(\.\d+)?/);if(m)T[ar][key(cd)]=+m[0]})}
+  return {T,codes:codes.filter((c,j)=>j>c0&&c)}}
+function surCode(tok,codes){const k=key(tok);if(!k)return '';const alias={LSS:'LSS/CLS',CLS:'LSS/CLS',PSS:'PSS(TAO)-CK',ECRS:'ECR'};const t=alias[k]||tok;const hit=codes.find(c=>key(c)===key(t))||codes.find(c=>key(c).startsWith(k));return hit||''}
+function convNew(wb,sn,aoa,cts,prior){
+  const hi=findHeader(aoa),h=(aoa[hi]||[]).map(v=>key(v));if(h.some(v=>/^LSS/.test(v)))return null;
+  const si=h.findIndex(v=>/발생항목/.test(v));const sw=wb.SheetNames.find(n=>/^SURCHARGE$/i.test(n.trim()));const S=surTable(sw&&wb.Sheets[sw]);if(si<0||!S)return null;
+  const ix=n=>h.findIndex(v=>v===key(n)),I={area:ix('AREA'),pol:ix('POL'),pod:ix('POD'),car:ix('CARRIER'),f20:ix('20FT'),f40:ix('40FT'),valid:h.findIndex(v=>/VALID/.test(v)),chk:h.findIndex(v=>/확인일/.test(v)),who:h.findIndex(v=>/확인자/.test(v)),sc:h.findIndex(v=>/^S\/?C/.test(v)),rm:h.findIndex(v=>/REMARK/.test(v))};
+  const out=[V4H],note={unk:0,split:0,hist:0};const g=(r,i)=>i>=0?r[i]:'';
+  const conv=(r,I,si,dst)=>{if(!String(g(r,I.car)).trim()||!String(g(r,I.pol)).trim())return;
+    const pol=String(g(r,I.pol)).trim().toUpperCase();let ar=key(g(r,I.area));if(/^HONG ?KONG/.test(pol)&&S.T['HONGKONG'])ar='HONGKONG';else if(ar==='ASIA'){if(VN_PORTS.test(pol)&&S.T['ASIAVIETNAM'])ar='ASIAVIETNAM';else if(TH_PORTS.test(pol)&&S.T['ASIATHAILAND'])ar='ASIATHAILAND'}
+    const tab=S.T[ar]||{};const txt=String(g(r,si)??'').trim();let lss=0,sur=0,unk=false;const inc=[],ex=[];
+    for(let part of txt.replace(/별도/g,'').split(/[,\/]/)){part=part.trim();if(!part)continue;
+      if(/선적지|POL/i.test(part)){ex.push(part);continue}
+      const cd=surCode(part,S.codes);const v=cd?tab[key(cd)]:undefined;if(v==null){unk=true;ex.push(part+'(금액 없음)');continue}
+      if(key(cd)===key('LSS/CLS')){lss+=v}else sur+=v;inc.push(cd+' '+v)}
+    if(unk)note.unk++;
+    const etc=[inc.length?'포함: '+inc.join(', '):'',ex.length?ex.join(', ')+' 별도':''].filter(Boolean).join(' · ');
+    const pods=String(g(r,I.pod)).split(',').map(x=>x.trim()).filter(Boolean).map(x=>POD_CODE[x.toUpperCase()]||x);if(pods.length>1)note.split++;
+    for(const pd of pods)dst.push([g(r,I.area),g(r,I.pol),pd,g(r,I.car),g(r,I.f20),g(r,I.f40),unk?'확인필요':(lss||''),unk?'확인필요':(sur||''),etc,g(r,I.valid),g(r,I.chk),g(r,I.who),g(r,I.sc),g(r,I.rm)])};
+  for(const r of aoa.slice(hi+1))conv(r,I,si,out);
+  // 지난 달 운임은 이전 데이터(v4 양식)에서 이어 붙인다
+  const mons=new Set(out.slice(1).map(r=>month(r[9])));let carried=0;
+  if(prior&&prior.aoa){const pa=prior.aoa,ph=findHeader(pa),pk=(pa[ph]||[]).slice(0,14).map(key).join('|');
+    if(pk===V4H.map(key).join('|'))for(const r of pa.slice(ph+1)){if(!r||!String(r[3]??'').trim())continue;if(mons.has(month(r[9])))continue;out.push(r.slice(0,14));carried++}}
+  // 이전 데이터에 없는 달은 이 파일의 지난 운임 시트(예: 해상수입운임(~26년))에서 SURCHARGE 시트로 계산해 채운다
+  {const have=new Set(out.slice(1).map(r=>month(r[9])));const pm=[...have].filter(m=>!mons.has(m)&&/^\d{4}-\d{2}$/.test(m)).sort().pop()||'';const hn=wb.SheetNames.find(n=>n!==sn&&/해상수입운임/.test(n.replace(/\s/g,'')));
+    if(hn){const ha=XLSX.utils.sheet_to_json(wb.Sheets[hn],{header:1,raw:true,defval:''}).map(r=>r.map(fixD));const hh=findHeader(ha),H2=(ha[hh]||[]).map(v=>key(v));
+      if(!H2.some(v=>/^LSS/.test(v))){const ix2=n=>H2.findIndex(v=>v===key(n)),I2={area:ix2('AREA'),pol:ix2('POL'),pod:ix2('POD'),car:ix2('CARRIER'),f20:ix2('20FT'),f40:ix2('40FT'),valid:H2.findIndex(v=>/VALID/.test(v)),chk:H2.findIndex(v=>/확인일/.test(v)),who:H2.findIndex(v=>/확인자/.test(v)),sc:H2.findIndex(v=>/^S\/?C/.test(v)),rm:H2.findIndex(v=>/REMARK/.test(v))};const si2=H2.findIndex(v=>/발생항목/.test(v));
+        if(si2>=0&&I2.valid>=0){const tmp=[];for(const r of ha.slice(hh+1)){const m=month(r[I2.valid]);if(m&&!have.has(m)&&m>pm)conv(r,I2,si2,tmp)}out.push(...tmp);note.hist=tmp.length;note.histM=[...new Set(tmp.map(r=>month(r[9])))].sort()}}}}
+  // 담당자 시트에 스케줄 URL 칸이 없으면 이전 담당자 시트의 주소를 이어 쓴다
+  let c2=cts;if(cts){const chi=cts.findIndex(r=>(r||[]).some(v=>String(v).trim()==='선사'));if(chi>=0&&!cts[chi].some(v=>/스케줄|URL/i.test(String(v)))){
+    const old={};if(prior&&prior.cts){const oh=prior.cts.findIndex(r=>(r||[]).some(v=>String(v).trim()==='선사'));if(oh>=0){const H=prior.cts[oh].map(v=>String(v).trim()),ci=H.indexOf('선사'),ui=H.findIndex(v=>/스케줄|URL/i.test(v));if(ui>=0)for(const r of prior.cts.slice(oh+1)){const n=String(r[ci]??'').trim();if(n)old[n]=r[ui]}}}
+    const ci=cts[chi].findIndex(v=>String(v).trim()==='선사'),W=Math.max(...cts.map(r=>r.length));c2=cts.map((r,i)=>{const x=r.slice();while(x.length<W)x.push('');x.push(i===chi?'스케줄 URL':i>chi?(old[String(r[ci]??'').trim()]||old[String(r[ci]??'').trim().replace(/\s*\(.*\)$/,'')]||''):'');return x})}}
+  return {aoa:out,cts:c2,note:{...note,carried,mons:[...mons]}}}
 function readFile(f){const rd=new FileReader();rd.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const sn=wb.SheetNames.find(n=>/가공/.test(n))||wb.SheetNames.find(n=>n.replace(/\s/g,'')==='해상수입운임')||wb.SheetNames[0];const ws=wb.Sheets[sn];
   for(const m of ws['!merges']||[]){const tl=ws[XLSX.utils.encode_cell(m.s)];if(!tl)continue;for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++){const a=XLSX.utils.encode_cell({r,c});if(!ws[a])ws[a]={...tl}}}
-  const aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(fixD));const cn=wb.SheetNames.find(n=>/담당/.test(n));let cts=null;if(cn){const cw=wb.Sheets[cn];for(const m of cw['!merges']||[]){const tl=cw[XLSX.utils.encode_cell(m.s)];if(!tl)continue;for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++){const a=XLSX.utils.encode_cell({r,c});if(!cw[a])cw[a]={...tl}}}cts=XLSX.utils.sheet_to_json(cw,{header:1,raw:false,defval:''})}const nm=f.name+(sn?' · '+sn.trim()+' 시트':'')+(cn?' + '+cn+' 시트':'');load(aoa,nm,null,cts);fromFile=true;cur={aoa,name:nm,cts};pubUI();runCheck();
+  let aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(fixD));const cn=wb.SheetNames.find(n=>/담당/.test(n));let cts=null;if(cn){const cw=wb.Sheets[cn];for(const m of cw['!merges']||[]){const tl=cw[XLSX.utils.encode_cell(m.s)];if(!tl)continue;for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++){const a=XLSX.utils.encode_cell({r,c});if(!cw[a])cw[a]={...tl}}}cts=XLSX.utils.sheet_to_json(cw,{header:1,raw:false,defval:''})}let nm=f.name+(sn?' · '+sn.trim()+' 시트':'')+(cn?' + '+cn+' 시트':'');
+  sel.mon='';const prior=cur||(base?{aoa:revive(base.aoa),cts:base.cts}:null);const nf=convNew(wb,sn,aoa,cts,prior);if(nf){aoa=nf.aoa;cts=nf.cts;nm+=' + SURCHARGE 시트 자동 계산';window.__conv=nf.note}else window.__conv=null;load(aoa,nm,null,cts);fromFile=true;cur={aoa,name:nm,cts};pubUI();runCheck();
   try{store.set('rl_data',JSON.stringify({name:nm,aoa,cts}))}catch(_){}}catch(err){const m=$('msg');m.hidden=false;m.textContent='파일을 읽지 못했습니다: '+err.message}};rd.readAsArrayBuffer(f)}
 
 $('file').addEventListener('change',e=>{if(e.target.files[0])readFile(e.target.files[0])});
@@ -724,6 +766,7 @@ let base=null;
 let basePorts=new Set();
 function runCheck(){const L=[];const mons=uniq(rows.map(r=>r.mon).filter(m=>/^\d{4}-\d{2}$/.test(m)));const lm=mons[mons.length-1]||'';const cur2=rows.filter(r=>r.mon===lm);
   const ex=(a,n=6)=>a.slice(0,n).join(', ')+(a.length>n?` 외 ${a.length-n}건`:'');const rt=r=>`${r.carrier} ${r.pol}→${r.pod}`;
+  const cv=window.__conv;if(cv)L.push(['ok',`새 양식(SURCHARGE 시트)으로 LSS·SURCHARGE를 자동 계산했습니다 · 이전 달 운임 ${cv.carried.toLocaleString()}건 이어 붙임${cv.split?` · POD 여러 항구 ${cv.split}줄을 항구별로 나눔`:''}`]);if(cv.hist)L.push(['bad',`이전 데이터에 없던 ${cv.histM.map(monLabel).join(', ')} 운임 ${cv.hist}건은 이 파일의 지난 운임 시트에서 이번 달 SURCHARGE 금액으로 계산했습니다`,'그 달 실제 할증료와 다를 수 있어요. 월별 추이 참고용입니다. 평소처럼 같은 PC·같은 브라우저에서 관리자용 HTML을 쓰면 이 경고는 나오지 않아요.','선적지 LSS는 도착지 합계에서 뺍니다. SURCHARGE 시트에 금액이 없는 항목은 확인필요로 둡니다.']);
   const nv=rows.filter(r=>r.mon==='월 미지정');L.push(nv.length?['bad',`VALID 날짜가 없거나 읽을 수 없는 운임 ${nv.length}건`,ex(nv.map(rt))]:['ok','VALID 날짜 모두 정상']);
   const uk=cur2.filter(unk);L.push(uk.length?['bad',`${monLabel(lm)} LSS·SURCHARGE 확인필요 ${uk.length}건 (최저가 계산에서 빠집니다)`,ex(uk.map(rt))]:['ok',`${monLabel(lm)} 확인필요 운임 없음`]);
   if(basePorts.size){const np=uniq(rows.flatMap(r=>[r.pol,r.pod]).filter(p=>!basePorts.has(p)));L.push(np.length?['bad',`처음 보는 항구명 ${np.length}개 (철자가 다르면 따로 나옵니다)`,ex(np,12)]:['ok','항구명 모두 기존과 같음'])}
