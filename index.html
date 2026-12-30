@@ -137,6 +137,7 @@ tr.sel td{background:var(--blueBg)}
 @media print{body.pq *{visibility:hidden!important}body.pq #qDoc,body.pq #qDoc *{visibility:visible!important}body.pq #qDoc{position:absolute;left:0;top:0;width:100%}body.pq #qDoc>div{box-shadow:none!important;margin:0!important}}
 .btn.pub{background:var(--amber);border-color:var(--amber);color:var(--panel)}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:empty{display:none}.seg{width:100%}.seg button{flex:1}}
+.credit{margin:28px 0 8px;text-align:center;font-size:11px;color:#9ca3af}@media print{.credit{display:none}}
 body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{display:none}body.locked .fbBtn{display:none}
 #lock{max-width:420px;width:100%;margin:8vh auto 0;display:flex;flex-direction:column;gap:14px}#lock h1{font-size:20px;margin:0}
 #lockF{display:flex;flex-direction:column;gap:12px}#lockF input[type=password]{font-size:16px}#lockF .fl{flex:none}
@@ -242,6 +243,7 @@ body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{dis
 <textarea id="links" spellcheck="false"></textarea>
 <button class="btn" id="copyTpl" type="button" style="margin-top:10px">엑셀 양식 머리글 복사</button>
 </details>
+<p class="credit">제작·관리: 하수민</p>
 </main>
 <button class="btn pri fbBtn" id="fbOpen" type="button" hidden>수정 요청</button>
 <div class="fbPan" id="fbPan" hidden>
