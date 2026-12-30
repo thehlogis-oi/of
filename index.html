@@ -43,7 +43,8 @@ h2{margin:0;font-size:18px;font-weight:700}
 .btn:focus-visible,select:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
 #drop.over{outline:2px dashed var(--blue);outline-offset:4px}
 .filters{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
-.filters .srch{flex:1 1 100%}.filters .srch input{font-size:15px}.filters .srch .note{min-height:1em;margin:0}
+.pin{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit;text-transform:uppercase}.pin::placeholder{text-transform:none}.pin:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}.pmsg{font-size:12px;color:var(--red,#c0392b);min-height:1em}
+.qhint{font-weight:700;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 12px;margin:4px 0 10px}
 .filters label,.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);flex:1 1 170px}
 select{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit}
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--field);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}
@@ -167,9 +168,8 @@ body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{dis
 
 <section class="panel filters" aria-label="조회 조건">
 <label>해당월 (VALID 기준)<select id="mon"></select></label>
-<label class="srch">구간 검색 (POL·POD 일부만 입력해도 돼요)<input id="q" list="qList" placeholder="예: XIAMEN 또는 QINGDAO BUSAN" autocomplete="off" enterkeyhint="search"><datalist id="qList"></datalist><span class="note" id="qMsg"></span></label>
-<label>POL (선적항)<select id="pol"></select></label>
-<label>POD (도착항)<select id="pod"></select></label>
+<label>POL (선적항)<input id="pol" class="pin" list="polList" placeholder="선적항 입력 (예: XIA)" autocomplete="off" enterkeyhint="search"><datalist id="polList"></datalist><span class="pmsg" id="polMsg"></span></label>
+<label>POD (도착항)<input id="pod" class="pin" list="podList" placeholder="도착항 입력" autocomplete="off" enterkeyhint="search"><datalist id="podList"></datalist><span class="pmsg" id="podMsg"></span></label>
 
 </section>
 
@@ -180,7 +180,8 @@ body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{dis
 
 <section class="panel" style="display:flex;flex-direction:column;gap:12px">
 <h2 style="font-size:16px">선사별 운임</h2>
-<p class="note">20FT 합계가 낮은 순서입니다. 컨테이너별 최저가는 굵게 표시합니다. LSS·SURCHARGE가 확인필요인 운임은 최저가에서 빼고 맨 아래에 둡니다. 견적을 낼 운임 앞의 칸을 체크하세요.</p>
+<p class="qhint">✔ 견적을 낼 운임 앞의 칸을 체크하세요.</p>
+<p class="note">20FT 합계가 낮은 순서입니다. 컨테이너별 최저가는 굵게 표시합니다. LSS·SURCHARGE가 확인필요인 운임은 최저가에서 빼고 맨 아래에 둡니다.</p>
 <div class="scroll"><table id="cmp"></table></div>
 <p class="note">부킹 시점에 따라 파트너 또는 선사 담당자와 부킹 가능한 일정 확인이 필요합니다.</p>
 </section>
@@ -570,7 +571,7 @@ const key=s=>String(s??'').toUpperCase().replace(/[\s_.\-()'’"]/g,'');
 
 let fromFile=false,cur=null,meta=null,db=null,canPub=false,pubArm=false;
 let contacts=[],ctRaw=null,aliasMap={},linkList=[],sheet=null,roles=[],rows=[],srcName='',merged={};
-const sel={pol:'',pod:'',mon:'',cntr:''};let LANES=[];
+const sel={pol:'',pod:'',mon:'',cntr:''};let POLS=[],PODS=[];
 
 function buildAlias(){aliasMap={};for(const t of [PORTS,$('alias').value])for(const ln of t.split('\n')){const [std,rest]=ln.split('=');if(!rest)continue;const s=std.trim().toUpperCase();aliasMap[key(s)]=s;for(const a of rest.split(','))if(a.trim())aliasMap[key(a)]=s}}
 function buildLinks(){linkList=[];for(const t of [$('links').value,LINKS])for(const ln of t.split('\n')){const i=ln.indexOf('=');if(i<1)continue;const u=ln.slice(i+1).trim();if(/^https?:\/\//.test(u))linkList.push([key(ln.slice(0,i)),u])}}
@@ -643,21 +644,29 @@ function brk(r,c){const m=r.rates[c],k=/^(40|45)/.test(c)?2:1;return `O/F ${esc(
 function card(r,c,cu){const t=tot(r,c),rm=remark(r);return `<article class="card">
 <div class="ct"><b>${esc(r.carrier)}${KO[key(r.carrier)]?' '+esc(KO[key(r.carrier)]):''}</b><small>${esc(c)} 최저가</small></div>
 <div><div class="k" style="font-size:13px;color:var(--mute)">${esc(c)} 합계 (O/F + LSS + 도착지 SURCHARGE)</div><div class="big">${money2(cu,t)}</div>${momHtml(c,cu,t)}<div class="diff">${brk(r,c)}</div>${unk(r)?'<div class="need" style="font-size:13px;margin-top:4px">LSS 또는 SURCHARGE가 확인필요라 0으로 계산했습니다. 이 구간에 확정 운임이 없어 표시합니다.</div>':''}</div>
-<div class="kv">${r.sc?`<span class="k">S/C NO.</span><span>${esc(r.sc)}</span>`:''}
+<div class="kv">${r.sc||scNote(r)?`<span class="k">S/C NO.</span><span>${r.sc?esc(r.sc):'<span class="sur">'+esc(scNote(r))+'</span>'}</span>`:''}
 <span class="k">VALID DATE</span><span>${r.valid?'~ '+esc(r.valid):'-'}</span>
-<span class="k">선사 영업사원</span><span>${whoH(r)||'-'}${r.ct&&r.ct.mail?'<br>'+esc(r.ct.mail):''}${r.ct&&r.ct.note?'<br><span class="sur">'+esc(r.ct.note)+'</span>':''}</span>
+<span class="k">선사 영업사원</span><span>${whoH(r)||'-'}${r.ct&&r.ct.mail?'<br>'+esc(r.ct.mail):''}${ctNote(r)?'<br><span class="sur">'+esc(ctNote(r))+'</span>':''}</span>
 ${r.checked?`<span class="k">확인</span><span>${esc(r.checked)}${r.checker?' · '+esc(r.checker):''}</span>`:''}
 ${r.sur?`<span class="k">발생항목</span><span class="sur">${esc(r.sur)}</span>`:''}
 ${rm?`<span class="k">REMARK</span><span class="${/확인/.test(rm)?'need':'sur'}">${esc(rm)}</span>`:''}</div>
 <a class="btn" href="${esc(linkFor(r))}" target="_blank" rel="noopener">${esc(r.carrier)} 스케줄 보기 (새 창)</a></article>`}
+// S/C가 비어 있으면 S/C NO. 칸에 '진행시 별도 확인'(하쑤 지정). 담당자 시트의 '진행시 … 확인' 메모는 이것과 같은 뜻이라 담당자 칸에서는 숨김
+const SCN=/진행\s*시/;
+function scMemo(r){const n=r.ct&&r.ct.note;return n&&SCN.test(n)?n:''}
+function scNote(r){return r.sc?'':'진행시 별도 확인'}
+function ctNote(r){const n=r.ct&&r.ct.note;if(!n)return '';return scMemo(r)?'':n}
 function render(){
   const mons=uniq(rows.map(r=>r.mon)).reverse();
   if(!mons.includes(sel.mon))sel.mon=mons.includes(today())?today():(mons[0]||'');
   fill('mon',mons,sel.mon,monLabel);
   const inMon=rows.filter(r=>r.mon===sel.mon);
-  sel.pol=fill('pol',uniq(inMon.map(r=>r.pol)),sel.pol);
-  sel.pod=fill('pod',uniq(inMon.filter(r=>r.pol===sel.pol).map(r=>r.pod)),sel.pod);
-  LANES=uniq(inMon.map(r=>r.pol+' → '+r.pod));$('qList').innerHTML=LANES.map(v=>`<option value="${esc(v)}">`).join('');
+  POLS=uniq(inMon.map(r=>r.pol));if(!POLS.includes(sel.pol))sel.pol='';
+  PODS=sel.pol?uniq(inMon.filter(r=>r.pol===sel.pol).map(r=>r.pod)):uniq(inMon.map(r=>r.pod));
+  if(!sel.pol)sel.pod='';else if(!PODS.includes(sel.pod))sel.pod=PODS.includes('BUSAN')?'BUSAN':(PODS[0]||'');
+  $('polList').innerHTML=POLS.map(v=>`<option value="${esc(v)}">`).join('');$('podList').innerHTML=PODS.map(v=>`<option value="${esc(v)}">`).join('');
+  if(document.activeElement!==$('pol'))$('pol').value=sel.pol;if(document.activeElement!==$('pod'))$('pod').value=sel.pod;
+  $('pod').placeholder=sel.pol?'도착항 입력':'POL을 먼저 입력';
   const lane=rows.filter(r=>r.pol===sel.pol&&r.pod===sel.pod);
   const set=lane.filter(r=>r.mon===sel.mon);
   const cs=cntrOrder(uniq(set.flatMap(r=>Object.keys(r.rates))));
@@ -670,13 +679,13 @@ function render(){
     win.forEach(r=>winners.add(r));if(win.length>1)anyTie=true;
     return `<section class="blk"><h3>${esc(c)} 최저가${win.length>1?` <span class="pill">동률 ${win.length}개 선사</span>`:''}</h3><div class="cards">${win.map(r=>card(r,c,cu)).join('')}</div></section>`}).join('');
   const tie=$('tie');tie.hidden=true;
-  $('cards').innerHTML=blocks||`<div class="panel empty">${rows.length?'이 조건에는 운임이 없습니다. 월을 바꿔 보세요.':'운임 데이터가 없습니다. 엑셀을 올려 주세요.'}</div>`;
+  $('cards').innerHTML=blocks||`<div class="panel empty">${rows.length&&!sel.pol?'POL(선적항)을 입력하면 최저가 운임이 나와요.':rows.length?'이 조건에는 운임이 없습니다. 월을 바꿔 보세요.':'운임 데이터가 없습니다. 엑셀을 올려 주세요.'}</div>`;
   const c20=cs.find(c=>/^20/.test(c))||cs[0];const ord=[c20,...cs.filter(c=>c!==c20)];
   const all=set.slice().sort((a,b)=>{if(unk(a)!==unk(b))return unk(a)?1:-1;for(const c of ord){const x=tot(a,c)??1e12,y=tot(b,c)??1e12;if(x!==y)return x-y}return String(a.carrier).localeCompare(String(b.carrier))});
   const mins={};cs.forEach(c=>{const v=prefer(all).map(r=>tot(r,c)).filter(v=>v!=null);mins[c]=v.length?Math.min(...v):null});
   tbl=all;if(qSel&&!all.some(r=>rkey(r)===qSel))qSel='';
-  $('cmp').style.setProperty('--n',cs.length);$('cmp').innerHTML=`<thead><tr><th>선택</th><th>선사</th>${cs.map(c=>`<th class="n">${esc(c)} 합계</th>`).join('')}<th>상세내역 (O/F+SURCHARGE /TEU)</th><th>VALID</th><th>REMARK</th><th>선사 영업사원</th><th>스케줄</th></tr></thead><tbody>`+
-   (all.length?all.map((r,i)=>{const rm=remark(r),on=rkey(r)===qSel;return `<tr${on?' class="sel"':''}><td class="c0"><input type="checkbox" class="qck" data-i="${i}" aria-label="${esc(r.carrier)} 운임으로 견적 작성"${on?' checked':''}></td><td class="c1"><b>${esc(r.carrier)}</b></td>${cs.map(c=>{const t=tot(r,c);return `<td data-l="${esc(c)}" class="n ct2${t!=null&&t===mins[c]&&(!unk(r)||prefer(all).includes(r))?' lo':''}">${r.rates[c]?money2(curOf(r,r.rates[c]),t)+(unk(r)?'<br><span class="need" style="font-size:12px">확인필요</span>':''):''}</td>`}).join('')}<td class="mx" data-l="상세">O/F ${cs.map(c=>r.rates[c]?esc(r.rates[c].n.toLocaleString()):'-').join(' / ')} · LSS ${amt(r.lss,1)} · 도착지 SURCHARGE ${amt(r.surt,1)}</td><td class="mx" data-l="VALID" style="white-space:nowrap">${esc(r.valid)}</td><td class="mx ${/확인/.test(rm)?'need':''}" data-l="REMARK">${esc(rm)}</td><td class="mx" data-l="영업사원">${whoH(r)||'-'}</td><td class="mx" data-l="스케줄"><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">열기</a></td></tr>`}).join(''):`<tr><td colspan="${cs.length+7}">이 조건에는 운임이 없습니다.</td></tr>`)+'</tbody>';
+  $('cmp').style.setProperty('--n',cs.length);$('cmp').innerHTML=`<thead><tr><th>선택</th><th>선사</th>${cs.map(c=>`<th class="n">${esc(c)} 합계</th>`).join('')}<th>상세내역 (O/F+SURCHARGE /TEU)</th><th>VALID</th><th>REMARK</th><th>선사 영업사원</th><th>S/C NO.</th><th>스케줄</th></tr></thead><tbody>`+
+   (all.length?all.map((r,i)=>{const rm=remark(r),on=rkey(r)===qSel;return `<tr${on?' class="sel"':''}><td class="c0"><input type="checkbox" class="qck" data-i="${i}" aria-label="${esc(r.carrier)} 운임으로 견적 작성"${on?' checked':''}></td><td class="c1"><b>${esc(r.carrier)}</b></td>${cs.map(c=>{const t=tot(r,c);return `<td data-l="${esc(c)}" class="n ct2${t!=null&&t===mins[c]&&(!unk(r)||prefer(all).includes(r))?' lo':''}">${r.rates[c]?money2(curOf(r,r.rates[c]),t)+(unk(r)?'<br><span class="need" style="font-size:12px">확인필요</span>':''):''}</td>`}).join('')}<td class="mx" data-l="상세">O/F ${cs.map(c=>r.rates[c]?esc(r.rates[c].n.toLocaleString()):'-').join(' / ')} · LSS ${amt(r.lss,1)} · 도착지 SURCHARGE ${amt(r.surt,1)}</td><td class="mx" data-l="VALID" style="white-space:nowrap">${esc(r.valid)}</td><td class="mx ${/확인/.test(rm)?'need':''}" data-l="REMARK">${esc(rm)}</td><td class="mx" data-l="영업사원">${whoH(r)||'-'}</td><td class="mx" data-l="S/C NO." style="white-space:nowrap">${r.sc?esc(r.sc):scNote(r)?'<span class="sur">'+esc(scNote(r))+'</span>':'-'}</td><td class="mx" data-l="스케줄"><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">열기</a></td></tr>`}).join(''):`<tr><td colspan="${cs.length+8}">이 조건에는 운임이 없습니다.</td></tr>`)+'</tbody>';
   renderQuote();
   const ms=uniq(lane.map(r=>r.mon));
   lcData=cs.map(c=>{const k=/^(40|45)/.test(c)?2:1;return {c,pts:ms.map(mo=>{const q=prefer(lane.filter(r=>r.mon===mo&&r.rates[c]));if(!q.length)return null;const mn=Math.min(...q.map(r=>tot(r,c)));return {mo,v:mn,cu:curOf(q[0],q[0].rates[c]),who:q.filter(r=>tot(r,c)===mn).map(r=>r.carrier)}}).filter(Boolean)}});
@@ -755,17 +764,16 @@ const dz=document.body;dz.addEventListener('dragover',e=>{e.preventDefault();$('
 $('reset').addEventListener('click',()=>{try{localStorage.removeItem('rl_data')}catch(_){}fromFile=false;cur=null;pubUI();if(meta)loadShared();else loadBase()});
 $('pub').addEventListener('click',publish);
 $('lcSel').addEventListener('change',e=>{lcC=e.target.value;render()});
-for(const id of ['pol','pod','mon'])$(id).addEventListener('change',e=>{sel[id]=e.target.value;render()});
-function qFind(v){const w=String(v||'').toUpperCase().replace(/[→\-–>~]/g,' ').split(/\s+/).filter(Boolean);if(!w.length)return null;
-  const hit=LANES.filter(l=>{const [a,b]=l.split(' → ');return w.every(x=>a.includes(x)||b.includes(x))});
-  hit.sort((x,y)=>{const ax=x.split(' → ')[0].startsWith(w[0])?0:1,ay=y.split(' → ')[0].startsWith(w[0])?0:1;return ax-ay||x.localeCompare(y)});return hit}
-function qGo(force){const v=$('q').value,hit=qFind(v);if(!hit){$('qMsg').textContent='';return}
-  if(!hit.length){$('qMsg').textContent='맞는 구간이 없어요';return}
-  const exact=LANES.includes(v.trim().toUpperCase())?v.trim().toUpperCase():null;
-  if(exact||force||hit.length===1){const [a,b]=(exact||hit[0]).split(' → ');sel.pol=a;sel.pod=b;$('qMsg').textContent=hit.length>1&&!exact?`${hit.length}개 구간 중 첫 번째를 보여 드려요`:'';render()}
-  else $('qMsg').textContent=`${hit.length}개 구간 · 목록에서 고르거나 Enter`}
-$('q').addEventListener('input',()=>qGo(false));
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qGo(true)}});
+$('mon').addEventListener('change',e=>{sel.mon=e.target.value;render()});
+function pinPick(id,force){const el=$(id),list=id==='pol'?POLS:PODS,v=el.value.trim().toUpperCase();if(v!==sel[id])$(id+'Msg').textContent='';
+  if(!v){if(force&&id==='pol'){sel.pol='';render()}if(force&&id==='pod')el.value=sel.pod;return}
+  let hit=list.includes(v)?v:null;
+  if(!hit&&force){hit=list.find(x=>x.startsWith(v))||list.find(x=>x.includes(v))||null;if(!hit){$(id+'Msg').textContent=`'${v}'에 맞는 항구가 없어요`;el.value=sel[id];return}}
+  if(hit&&hit!==sel[id]){sel[id]=hit;el.value=hit;if(id==='pol')sel.pod='';render()}else if(hit)el.value=hit}
+for(const id of ['pol','pod']){const el=$(id);
+  el.addEventListener('input',()=>pinPick(id,false));el.addEventListener('change',()=>pinPick(id,true));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pinPick(id,true);el.blur()}});
+  el.addEventListener('focus',()=>el.select());el.addEventListener('click',()=>el.select());}
 
 $('map').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;roles[+s.dataset.i]=s.value;parse();render()});
 $('alias').addEventListener('input',()=>{store.set('rl_alias',$('alias').value);buildAlias();if(sheet){parse();render()}});
