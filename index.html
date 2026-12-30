@@ -138,6 +138,23 @@ tr.sel td{background:var(--blueBg)}
 .btn.pub{background:var(--amber);border-color:var(--amber);color:var(--panel)}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:empty{display:none}.seg{width:100%}.seg button{flex:1}}
 .polx{display:inline-block;font-size:12.5px;font-weight:700;color:#b45309;background:light-dark(#FFF4E5,#3a2a12);border:1px solid light-dark(#F6C98B,#7a5320);border-radius:6px;padding:2px 8px}.credit a{color:inherit;text-decoration:underline}.credit{margin:28px 0 8px;text-align:center;font-size:11px;color:#9ca3af}@media print{.credit{display:none}}
+/* 폰 화면(700px 이하) 전용 */
+#cards .dsk{display:contents}#cards .mob,.mtog{display:none}
+.mcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-top:4px}
+.mc{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}.mc .big{font-size:24px}.mc .diff{font-size:12.5px;word-break:keep-all}
+.mc .mom{font-size:12.5px;word-break:keep-all;line-height:1.4}.mc .k{font-size:13px}.mc.win{border-color:var(--blue);background:var(--blueBg)}.mc.lose .big{color:var(--mute);font-weight:600}
+@media(max-width:700px){
+#cards .dsk{display:none}#cards .mob{display:block}
+.mtog{display:block;width:100%}
+#qt.mclosed>*:not(.rhead):not(.mtog):not(#qUnk):not(#qExp){display:none!important}
+#qDate{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}
+#qDate::-webkit-date-and-time-value{text-align:left}
+.g2 .fl{min-width:0}
+.lced thead{display:none}.lced,.lced tbody{display:block;width:100%}
+.lced tr{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.lced td{padding:0;min-width:0}.lced td>*{min-width:0!important;width:100%}.lced input,.lced select{padding:0 6px!important;font-size:14px}.lced td:nth-child(1){grid-column:1/4;grid-row:1}.lced td:nth-child(7){grid-column:4/5;grid-row:1;justify-self:end}.lced td:nth-child(7)>*{width:38px}.lced td:nth-child(2){grid-column:1/2;grid-row:2}.lced td:nth-child(3){grid-column:2/3;grid-row:2}.lced td:nth-child(4){grid-column:3/4;grid-row:2}.lced td:nth-child(5){grid-column:4/5;grid-row:2}.lced td:nth-child(6){grid-column:1/3;grid-row:3}.lced td[data-l]:not(:nth-child(1))::before{content:attr(data-l);display:block;font-size:11px;color:var(--mute);margin-bottom:2px}
+.qprev{padding:8px;overflow:hidden}
+}
+@media print{body.pq #qDoc{height:auto!important;overflow:visible!important}body.pq #qDoc>div{transform:none!important;width:auto!important;max-width:800px!important}}
 body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{display:none}body.locked .fbBtn{display:none}
 #lock{max-width:420px;width:100%;margin:8vh auto 0;display:flex;flex-direction:column;gap:14px}#lock h1{font-size:20px;margin:0}
 #lockF{display:flex;flex-direction:column;gap:12px}#lockF input[type=password]{font-size:16px}#lockF .fl{flex:none}
@@ -188,8 +205,9 @@ body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{dis
 <p class="note">부킹 시점에 따라 파트너 또는 선사 담당자와 부킹 가능한 일정 확인이 필요합니다.</p>
 </section>
 
-<section class="panel" id="qt" hidden style="display:flex;flex-direction:column;gap:16px">
+<section class="panel mclosed" id="qt" hidden style="display:flex;flex-direction:column;gap:16px">
 <div class="rhead"><h2 style="font-size:16px">견적서 작성</h2><span class="route" id="qRoute"></span><button class="btn" id="qClose" type="button" style="margin-left:auto">선택 해제</button></div>
+<button class="btn pri mtog" id="qOpenM" type="button" aria-expanded="false">견적서 만들기</button>
 <p class="need" id="qUnk" hidden style="margin:0;background:light-dark(#FDECEC,#3A1616);border-radius:8px;padding:10px 14px;font-size:14px">이 운임은 LSS 또는 SURCHARGE가 "확인필요"라서 견적서에 0으로 들어갑니다. 선사에 금액을 확인한 뒤 보내 주세요.</p>
 <p class="need" id="qExp" hidden style="margin:0;background:light-dark(#FDECEC,#3A1616);border-radius:8px;padding:10px 14px;font-size:14px;font-weight:700"></p>
 <div class="qgrid">
@@ -293,7 +311,9 @@ const CO={ko:'디에이치해운항공',en:'THE H LOGISTICS',addr:'서울특별�
 let LC0=[];
 const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(_){return d}};
 const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
-let lc=jget('rl_lc',null)||LC0.map(r=>r.slice());
+// 'PORT SAFTY' 오타를 저장된 기본값에서도 바로잡는다 (항목명만, 금액·다른 항목은 그대로)
+function lcFix(a){let ch=false;(a||[]).forEach(x=>{if(x&&/\bSAFTY\b/i.test(String(x[0]||''))){x[0]=String(x[0]).replace(/\bSAFTY\b/gi,'SAFETY');ch=true}});return ch}
+let lc=jget('rl_lc',null);if(lc&&lcFix(lc))jset('rl_lc',lc);if(!lc)lc=LC0.map(r=>r.slice());
 function rkey(r){return [r.carrier,r.pol,r.pod,r.mon,r.valid,r.sc].join('|')}
 function selRow(){return tbl.find(r=>rkey(r)===qSel)}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -410,8 +430,8 @@ async function quoteXlsx(D){await loadExcelJS();const M=qModel(D),N=M.N;
   ws.pageSetup.printArea=`A1:${String.fromCharCode(64+N)}${R}`;
   return wb.xlsx.writeBuffer()}
 function drawLc(){$('qLc').innerHTML=`<thead><tr><th>ITEM</th><th>CUR</th><th class="n">20'</th><th class="n">40'</th><th class="n">B/L</th><th>UNIT</th><th></th></tr></thead><tbody>`+
-  lc.map((x,i)=>{x[5]=/B\/?L/i.test(String(x[5]||''))?'PER B/L':'PER CNTR';return x}).map((x,i)=>`<tr>${[0,1,2,3,4,5].map(j=>j===5?`<td><select class="in" data-r="${i}" data-c="5" aria-label="UNIT ${i+1}행" style="min-width:110px;height:38px;font-size:14px;padding:0 6px">${['PER CNTR','PER B/L'].map(u=>`<option${x[5]===u?' selected':''}>${u}</option>`).join('')}</select></td>`:j===1?`<td><select class="in" data-r="${i}" data-c="1" aria-label="CUR ${i+1}행" style="min-width:84px;height:38px;font-size:14px;padding:0 6px">${['KRW','USD'].map(c0=>`<option${String(x[1]||'KRW').toUpperCase()===c0?' selected':''}>${c0}</option>`).join('')}</select></td>`:`<td><input class="in${j===0||j===1||j===5?' t':''}" data-r="${i}" data-c="${j}" value="${esc(x[j])}" ${j>=2&&j<=4?'inputmode="decimal"':''} aria-label="${['ITEM','CUR',"20'","40'",'B/L','UNIT'][j]} ${i+1}행" style="min-width:${j===0?'170px':j===1?'56px':j===5?'96px':'80px'}"></td>`).join('')}<td><button class="btn x" type="button" data-del="${i}" aria-label="${i+1}행 삭제">×</button></td></tr>`).join('')+'</tbody>'}
-function upd(){const r=selRow();if(!r)return;const D=qData(r);$('qDoc').innerHTML=quoteDoc(D);const n=$('qFxNote');
+  lc.map((x,i)=>{x[5]=/B\/?L/i.test(String(x[5]||''))?'PER B/L':'PER CNTR';return x}).map((x,i)=>`<tr>${[0,1,2,3,4,5].map(j=>j===5?`<td data-l="UNIT"><select class="in" data-r="${i}" data-c="5" aria-label="UNIT ${i+1}행" style="min-width:110px;height:38px;font-size:14px;padding:0 6px">${['PER CNTR','PER B/L'].map(u=>`<option${x[5]===u?' selected':''}>${u}</option>`).join('')}</select></td>`:j===1?`<td data-l="CUR"><select class="in" data-r="${i}" data-c="1" aria-label="CUR ${i+1}행" style="min-width:84px;height:38px;font-size:14px;padding:0 6px">${['KRW','USD'].map(c0=>`<option${String(x[1]||'KRW').toUpperCase()===c0?' selected':''}>${c0}</option>`).join('')}</select></td>`:`<td data-l="${['ITEM','CUR',"20'","40'",'B/L','UNIT'][j]}"><input class="in${j===0||j===1||j===5?' t':''}" data-r="${i}" data-c="${j}" value="${esc(x[j])}" ${j>=2&&j<=4?'inputmode="decimal"':''} aria-label="${['ITEM','CUR',"20'","40'",'B/L','UNIT'][j]} ${i+1}행" style="min-width:${j===0?'170px':j===1?'56px':j===5?'96px':'80px'}"></td>`).join('')}<td><button class="btn x" type="button" data-del="${i}" aria-label="${i+1}행 삭제">×</button></td></tr>`).join('')+'</tbody>'}
+function upd(){const r=selRow();if(!r)return;const D=qData(r);$('qDoc').innerHTML=quoteDoc(D);fitDoc();const n=$('qFxNote');
   if(D.bad.length){n.className='msg';n.textContent=D.bad.join(', ')+' 통화는 환산할 수 없어요. USD와 KRW만 환산합니다.'}
   else if(D.needFx){n.className=D.subs.length>1?'msg':'note';n.textContent='환율을 넣으면 LOCAL CHARGE 원화 TOTAL과 해상운임까지 합친 원화 총액이 견적서에 나옵니다.'}
   else{n.className='note';n.textContent='LOCAL CHARGE 통화별 SUB-TOTAL 아래 원화 TOTAL과, 해상운임까지 합친 총액(TOTAL AMOUNT)에 이 환율을 씁니다.'}}
@@ -432,10 +452,16 @@ async function quotePdf(D){
       if(!first)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',ox,M,cv.width/pxmm,h/pxmm);first=false;y+=h}
     pdf.setProperties({title:qName(D,'').slice(0,-1)});return pdf.output('arraybuffer')}
   finally{box.remove()}}
-function renderQuote(){const r=selRow();$('qt').hidden=!r;if(!r){qFor='';return}$('qUnk').hidden=!unk(r);$('qExp').hidden=!expd(r);if(expd(r))$('qExp').textContent=`이 운임은 VALID(~${r.valid})가 지나 만료됐어요. 견적 전에 선사에 새 운임을 확인하세요.`;
+function renderQuote(){const r=selRow();$('qt').hidden=!r;if(!r){qFor='';$('qt').classList.add('mclosed');$('qOpenM').textContent='견적서 만들기';$('qOpenM').setAttribute('aria-expanded','false');return}$('qUnk').hidden=!unk(r);$('qExp').hidden=!expd(r);if(expd(r))$('qExp').textContent=`이 운임은 VALID(~${r.valid})가 지나 만료됐어요. 견적 전에 선사에 새 운임을 확인하세요.`;
   if(qFor!==qSel){qFor=qSel;$('qValid').value=r.valid||'';$('qRem').value=defRemark(r);qMsg('')}
   $('qRoute').textContent=`${r.carrier} · ${r.pol} → ${r.pod} · ${monLabel(r.mon)}`;
   const has=k=>Object.keys(r.rates).some(c=>k==='20'?/^20/.test(c):!/^20/.test(c));['20','40'].forEach(k=>{$('qQ'+k).disabled=!has(k)});upd()}
+$('qOpenM').addEventListener('click',()=>{const q=$('qt'),c=q.classList.toggle('mclosed');$('qOpenM').textContent=c?'견적서 만들기':'견적서 접기';$('qOpenM').setAttribute('aria-expanded',String(!c));if(!c)fitDoc()});
+// 폰: 견적서 미리보기를 800px 문서 그대로 화면 폭에 맞게 축소 (PDF·엑셀·메일은 따로 만들어서 영향 없음)
+function fitDoc(){const q=$('qDoc'),el=q&&q.firstElementChild;if(!el)return;
+  if(matchMedia('(max-width:700px)').matches&&q.clientWidth){el.style.width='800px';el.style.maxWidth='none';const k=Math.min(1,q.clientWidth/800);el.style.transform=`scale(${k})`;el.style.transformOrigin='top left';q.style.height=Math.ceil(el.offsetHeight*k)+'px';q.style.overflow='hidden'}
+  else{el.style.width=el.style.maxWidth=el.style.transform=el.style.transformOrigin='';el.style.maxWidth='800px';q.style.height=q.style.overflow=''}}
+addEventListener('resize',fitDoc);
 function qName(D,ext){return `견적서_${(D.cust||'고객').replace(/[\\/:*?"<>|]/g,'')}_${(D.froute||D.route).replace(/ → /,'-').replace(/[\\/:*?"<>|]/g,'')}_${D.date||todayStr()}.${ext}`}
 async function saveFile(name,data,mime){const blob=new Blob([data],{type:mime});
   if(dl){try{await dl.save({filename:name,data:blob});return true}catch(e){qMsg('저장하지 못했습니다: '+(e&&e.message||e));return false}}
@@ -674,6 +700,21 @@ ${r.checked?`<span class="k">확인</span><span>${esc(r.checked)}${r.checker?' �
 ${r.sur?`<span class="k">발생항목</span><span class="sur">${esc(r.sur)}</span>`:''}
 ${rm?`<span class="k">REMARK</span><span class="${/확인/.test(rm)?'need':'sur'}">${rmHtml(rm)}</span>`:''}</div>
 <a class="btn" href="${esc(linkFor(r))}" target="_blank" rel="noopener">${esc(r.carrier)} 스케줄 보기 (새 창)</a></article>`}
+// 폰 전용 합친 카드: 컨테이너별 합계를 좌우로, 최저가인 쪽 강조. 내역(0 포함)과 전월 비교는 컨테이너마다
+function mcard(r,cs,W,CU,same){const rm=rmV(r);const cols=cs.map(c=>{const m=r.rates[c];if(!m)return `<div class="mc"><div class="k">${esc(c)} 합계</div><div class="big">-</div></div>`;
+    const cu=curOf(r,m),t=tot(r,c),w=W[c].includes(r);
+    return `<div class="mc${w&&!same?' win':''}${!w?' lose':''}"><div class="k">${esc(c)} 합계${w&&!same?' <span class="pill">최저가</span>':''}</div><div class="big">${money2(cu,t)}</div>${cu===CU[c]?momHtml(c,cu,t):''}<div class="diff">${brk(r,c)}</div></div>`}).join('');
+  const wins=cs.filter(c=>W[c].includes(r));
+  return `<article class="card mcard">
+<div class="ct"><b>${esc(r.carrier)}${KO[key(r.carrier)]?' '+esc(KO[key(r.carrier)]):''}</b><small>${esc(wins.join('·'))} 최저가</small></div>
+<div><div class="k" style="font-size:13px;color:var(--mute)">합계 (${fLab(r)})</div><div class="mcs">${cols}</div>${polTag(r)?'<div style="margin-top:6px">'+polTag(r)+'</div>':''}${unk(r)?'<div class="need" style="font-size:13px;margin-top:4px">LSS 또는 SURCHARGE가 확인필요라 0으로 계산했습니다. 이 구간에 확정 운임이 없어 표시합니다.</div>':''}</div>
+<div class="kv">${r.sc||scNote(r)?`<span class="k">S/C NO.</span><span>${r.sc?esc(r.sc):'<span class="sur">'+esc(scNote(r))+'</span>'}</span>`:''}
+<span class="k">VALID DATE</span><span>${r.valid?'~ '+esc(r.valid):'-'}</span>
+<span class="k">선사 영업사원</span><span>${whoH(r)||'-'}${r.ct&&r.ct.mail?'<br>'+esc(r.ct.mail):''}${ctNote(r)?'<br><span class="sur">'+esc(ctNote(r))+'</span>':''}</span>
+${r.checked?`<span class="k">확인</span><span>${esc(r.checked)}${r.checker?' · '+esc(r.checker):''}</span>`:''}
+${r.sur?`<span class="k">발생항목</span><span class="sur">${esc(r.sur)}</span>`:''}
+${rm?`<span class="k">REMARK</span><span class="${/확인/.test(rm)?'need':'sur'}">${rmHtml(rm)}</span>`:''}</div>
+<a class="btn" href="${esc(linkFor(r))}" target="_blank" rel="noopener">${esc(r.carrier)} 스케줄 보기 (새 창)</a></article>`}
 // S/C가 비어 있으면 S/C NO. 칸에 '진행시 별도 확인'(하쑤 지정). 담당자 시트의 '진행시 … 확인' 메모는 이것과 같은 뜻이라 담당자 칸에서는 숨김
 const SCN=/진행\s*시/;
 function scMemo(r){const n=r.ct&&r.ct.note;return n&&SCN.test(n)?n:''}
@@ -701,7 +742,17 @@ function render(){
     win.forEach(r=>winners.add(r));if(win.length>1)anyTie=true;
     return `<section class="blk"><h3>${esc(c)} 최저가${win.length>1?` <span class="pill">동률 ${win.length}개 선사</span>`:''}</h3><div class="cards">${win.map(r=>card(r,c,cu)).join('')}</div></section>`}).join('');
   const tie=$('tie');tie.hidden=true;
-  $('cards').innerHTML=blocks||`<div class="panel empty">${rows.length&&!sel.pol?'POL(선적항)을 입력하면 최저가 운임이 나와요.':rows.length?'이 조건에는 운임이 없습니다. 월을 바꿔 보세요.':'운임 데이터가 없습니다. 엑셀을 올려 주세요.'}</div>`;
+  // 폰(700px 이하) 전용: 20FT·40FT를 한 카드에 나란히. PC 카드(blocks)는 그대로 두고 CSS로 바꿔 보인다
+  const mob=(()=>{if(!blocks)return '';const W={},CU={};let empty='';
+    cs.forEach(c=>{const has=set.filter(r=>r.rates[c]);const curs=uniq(has.map(r=>curOf(r,r.rates[c])));const cu=curs.includes('USD')?'USD':curs[0];CU[c]=cu;
+      const pool=prefer(has.filter(r=>curOf(r,r.rates[c])===cu&&!expd(r)));if(!pool.length){W[c]=[];if(has.some(expd))empty+=`<div class="panel empty">이 구간 ${esc(c)} 운임은 모두 VALID가 지났어요(만료). 선사에 새 운임을 확인하세요.</div>`;return}
+      const min=Math.min(...pool.map(r=>tot(r,c)));W[c]=pool.filter(r=>tot(r,c)===min)});
+    const list=[];cs.forEach(c=>W[c].forEach(r=>{if(!list.includes(r))list.push(r)}));if(!list.length)return empty;
+    const allWin=list.every(r=>cs.every(c=>!r.rates[c]||W[c].includes(r)))&&cs.every(c=>!W[c].length||W[c].every(r=>list.includes(r)));
+    const same=cs.length>1&&allWin;const tie=cs.some(c=>W[c].length>1);
+    const h=same?`${cs.map(esc).join('·')} 최저가`:'최저가 선사';
+    return `<section class="blk"><h3>${h}${tie?` <span class="pill">동률 ${Math.max(...cs.map(c=>W[c].length))}개 선사</span>`:''}</h3><div class="cards">${list.map(r=>mcard(r,cs,W,CU,same)).join('')}</div>${empty}</section>`})();
+  $('cards').innerHTML=(blocks?`<div class="dsk">${blocks}</div><div class="mob">${mob}</div>`:'')||`<div class="panel empty">${rows.length&&!sel.pol?'POL(선적항)을 입력하면 최저가 운임이 나와요.':rows.length?'이 조건에는 운임이 없습니다. 월을 바꿔 보세요.':'운임 데이터가 없습니다. 엑셀을 올려 주세요.'}</div>`;
   const c20=cs.find(c=>/^20/.test(c))||cs[0];const ord=[c20,...cs.filter(c=>c!==c20)];
   const all=set.slice().sort((a,b)=>{if(expd(a)!==expd(b))return expd(a)?1:-1;if(unk(a)!==unk(b))return unk(a)?1:-1;for(const c of ord){const x=tot(a,c)??1e12,y=tot(b,c)??1e12;if(x!==y)return x-y}return String(a.carrier).localeCompare(String(b.carrier))});
   const mins={};cs.forEach(c=>{const v=prefer(all.filter(r=>!expd(r))).map(r=>tot(r,c)).filter(v=>v!=null);mins[c]=v.length?Math.min(...v):null});
@@ -839,7 +890,7 @@ function runCheck(){const L=[];const mons=uniq(rows.map(r=>r.mon).filter(m=>/^\d
 $('chkClose').addEventListener('click',()=>{$('chk').hidden=true});
 function loadBase(){if(base){load(revive(base.aoa),String(base.name||''),null,base.cts||null);rows.forEach(r=>{basePorts.add(r.pol);basePorts.add(r.pod)});$('src').textContent=`기본 운임: ${base.name||''} · ${rows.length.toLocaleString()}건`}else load(SAMPLE,'',null,SAMPLE_CT)}
 load(SAMPLE,'',null,SAMPLE_CT);$('src').textContent='운임을 불러오는 중입니다…';
-unlockData().then(d=>{if(d&&Array.isArray(d.lc)){LC0=d.lc;if(!jget('rl_lc',null)){lc=LC0.map(r=>r.slice());drawLc()}}return d}).then(d=>{if(d&&Array.isArray(d.aoa)){base=d;try{const hi=findHeader(d.aoa),H=(d.aoa[hi]||[]).map(x=>String(x).trim().toUpperCase()),ip=H.indexOf('POL'),id=H.indexOf('POD');if(ip>=0&&id>=0)for(const rw of d.aoa.slice(hi+1)){for(const i of [ip,id]){const v=String(rw[i]??'').trim();if(v)basePorts.add(port(v))}}}catch(_){}}}).catch(()=>{}).finally(()=>{if(fromFile||meta)return;if(saved&&saved.aoa){fromFile=true;cur={aoa:revive(saved.aoa),name:saved.name,cts:saved.cts};load(cur.aoa,saved.name,null,saved.cts);if(!rows.length){try{localStorage.removeItem('rl_data')}catch(_){}fromFile=false;cur=null;loadBase()}pubUI()}else loadBase()});
+unlockData().then(d=>{if(d&&Array.isArray(d.lc)){LC0=d.lc;lcFix(LC0);if(!jget('rl_lc',null)){lc=LC0.map(r=>r.slice());drawLc()}}return d}).then(d=>{if(d&&Array.isArray(d.aoa)){base=d;try{const hi=findHeader(d.aoa),H=(d.aoa[hi]||[]).map(x=>String(x).trim().toUpperCase()),ip=H.indexOf('POL'),id=H.indexOf('POD');if(ip>=0&&id>=0)for(const rw of d.aoa.slice(hi+1)){for(const i of [ip,id]){const v=String(rw[i]??'').trim();if(v)basePorts.add(port(v))}}}catch(_){}}}).catch(()=>{}).finally(()=>{if(fromFile||meta)return;if(saved&&saved.aoa){fromFile=true;cur={aoa:revive(saved.aoa),name:saved.name,cts:saved.cts};load(cur.aoa,saved.name,null,saved.cts);if(!rows.length){try{localStorage.removeItem('rl_data')}catch(_){}fromFile=false;cur=null;loadBase()}pubUI()}else loadBase()});
 function say(t){const m=$('msg');m.hidden=!t;m.textContent=t||''}
 function pubUI(){const b=$('pub');b.hidden=!(canPub&&fromFile&&db);b.disabled=false;pubArm=false;b.textContent='이 파일을 모두에게 반영';$('reset').textContent=meta?'공유 데이터로 돌아가기':'기본 운임으로 돌아가기'}
 const revive=a=>a.map(r=>Array.isArray(r)?r.map(v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)?new Date(v):v):r);
