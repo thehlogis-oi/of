@@ -42,8 +42,9 @@ h2{margin:0;font-size:18px;font-weight:700}
 .btn.pri{background:var(--blue);color:var(--panel)}
 .btn:focus-visible,select:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
 #drop.over{outline:2px dashed var(--blue);outline-offset:4px}
-.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
-.pin{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit;text-transform:uppercase}.pin::placeholder{text-transform:none}.pin:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}.pmsg{font-size:12px;color:var(--red,#c0392b);min-height:1em}
+.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.cbx{position:relative;display:block}.cbx .pin{width:100%;box-sizing:border-box;padding-right:40px}.cbtn{position:absolute;right:1px;top:1px;bottom:1px;width:38px;border:0;background:transparent;color:var(--ink);font-size:16px;cursor:pointer;border-radius:0 8px 8px 0}.cbl{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:280px;overflow:auto;margin:0;padding:4px 0;list-style:none;background:var(--panel);border:1px solid var(--field);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12)}.cbl li{padding:9px 12px;font-size:15px;color:var(--ink);cursor:pointer}.cbl li.on,.cbl li:hover{background:#eef3fa}.cbl li.cur{font-weight:700;color:var(--blue)}.cbl .none{color:var(--mute);cursor:default}
+.pin{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit;text-transform:uppercase}.pin::placeholder{text-transform:none;color:#6b7280}.pin.dflt{color:#6b7280}.pin.dflt:focus{color:var(--ink)}.pin:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}.pmsg{font-size:12px;color:var(--red,#c0392b)}.pmsg:empty{display:none}
 .qhint{font-weight:700;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 12px;margin:4px 0 10px}
 .filters label,.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);flex:1 1 170px}
 select{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit}
@@ -168,8 +169,8 @@ body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{dis
 
 <section class="panel filters" aria-label="조회 조건">
 <label>해당월 (VALID 기준)<select id="mon"></select></label>
-<label>POL (선적항)<input id="pol" class="pin" list="polList" placeholder="선적항 입력 (예: XIA)" autocomplete="off" enterkeyhint="search"><datalist id="polList"></datalist><span class="pmsg" id="polMsg"></span></label>
-<label>POD (도착항)<input id="pod" class="pin" list="podList" placeholder="도착항 입력" autocomplete="off" enterkeyhint="search"><datalist id="podList"></datalist><span class="pmsg" id="podMsg"></span></label>
+<label>POL (선적항)<span class="cbx"><input id="pol" class="pin" placeholder="선적항 입력 (예: XIA)" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="polList"><button type="button" class="cbtn" data-for="pol" aria-label="전체 목록 열기" tabindex="-1">▾</button><ul class="cbl" id="polList" role="listbox" hidden></ul></span><span class="pmsg" id="polMsg"></span></label>
+<label>POD (도착항)<span class="cbx"><input id="pod" class="pin" placeholder="도착항 입력" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="podList"><button type="button" class="cbtn" data-for="pod" aria-label="전체 목록 열기" tabindex="-1">▾</button><ul class="cbl" id="podList" role="listbox" hidden></ul></span><span class="pmsg" id="podMsg"></span></label>
 
 </section>
 
@@ -189,6 +190,7 @@ body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{dis
 <section class="panel" id="qt" hidden style="display:flex;flex-direction:column;gap:16px">
 <div class="rhead"><h2 style="font-size:16px">견적서 작성</h2><span class="route" id="qRoute"></span><button class="btn" id="qClose" type="button" style="margin-left:auto">선택 해제</button></div>
 <p class="need" id="qUnk" hidden style="margin:0;background:light-dark(#FDECEC,#3A1616);border-radius:8px;padding:10px 14px;font-size:14px">이 운임은 LSS 또는 SURCHARGE가 "확인필요"라서 견적서에 0으로 들어갑니다. 선사에 금액을 확인한 뒤 보내 주세요.</p>
+<p class="need" id="qExp" hidden style="margin:0;background:light-dark(#FDECEC,#3A1616);border-radius:8px;padding:10px 14px;font-size:14px;font-weight:700"></p>
 <div class="qgrid">
 <div class="qform">
 <div class="g2"><label class="fl">고객사<input class="in" id="qCust" list="qCustL" autocomplete="off" placeholder="고객사명"></label>
@@ -428,7 +430,7 @@ async function quotePdf(D){
       if(!first)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',ox,M,cv.width/pxmm,h/pxmm);first=false;y+=h}
     pdf.setProperties({title:qName(D,'').slice(0,-1)});return pdf.output('arraybuffer')}
   finally{box.remove()}}
-function renderQuote(){const r=selRow();$('qt').hidden=!r;if(!r){qFor='';return}$('qUnk').hidden=!unk(r);
+function renderQuote(){const r=selRow();$('qt').hidden=!r;if(!r){qFor='';return}$('qUnk').hidden=!unk(r);$('qExp').hidden=!expd(r);if(expd(r))$('qExp').textContent=`이 운임은 VALID(~${r.valid})가 지나 만료됐어요. 견적 전에 선사에 새 운임을 확인하세요.`;
   if(qFor!==qSel){qFor=qSel;$('qValid').value=r.valid||'';$('qRem').value=defRemark(r);qMsg('')}
   $('qRoute').textContent=`${r.carrier} · ${r.pol} → ${r.pod} · ${monLabel(r.mon)}`;
   const has=k=>Object.keys(r.rates).some(c=>k==='20'?/^20/.test(c):!/^20/.test(c));['20','40'].forEach(k=>{$('qQ'+k).disabled=!has(k)});upd()}
@@ -571,7 +573,7 @@ const key=s=>String(s??'').toUpperCase().replace(/[\s_.\-()'’"]/g,'');
 
 let fromFile=false,cur=null,meta=null,db=null,canPub=false,pubArm=false;
 let contacts=[],ctRaw=null,aliasMap={},linkList=[],sheet=null,roles=[],rows=[],srcName='',merged={};
-const sel={pol:'',pod:'',mon:'',cntr:''};let POLS=[],PODS=[];
+const sel={pol:'',pod:'',mon:'',cntr:''};let POLS=[],PODS=[],podAuto=true;
 
 function buildAlias(){aliasMap={};for(const t of [PORTS,$('alias').value])for(const ln of t.split('\n')){const [std,rest]=ln.split('=');if(!rest)continue;const s=std.trim().toUpperCase();aliasMap[key(s)]=s;for(const a of rest.split(','))if(a.trim())aliasMap[key(a)]=s}}
 function buildLinks(){linkList=[];for(const t of [$('links').value,LINKS])for(const ln of t.split('\n')){const i=ln.indexOf('=');if(i<1)continue;const u=ln.slice(i+1).trim();if(/^https?:\/\//.test(u))linkList.push([key(ln.slice(0,i)),u])}}
@@ -639,6 +641,9 @@ function momHtml(c,cu,t){const p=prevMin[c];if(!p||!p.m)return '';const ml=+p.m.
 const isUnk=v=>/확인/.test(String(v??''));
 function unk(r){return isUnk(r.lss)||isUnk(r.surt)}
 const prefer=a=>{const ok=a.filter(r=>!unk(r));return ok.length?ok:a};
+// 만료: 이번 달 화면에서만, 한국 시간 오늘이 VALID 날짜를 지난 운임 (VALID 당일까지 유효)
+function kstDay(){if(window.__TODAY)return window.__TODAY;return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+function expd(r){const t=kstDay();return sel.mon===t.slice(0,7)&&/^\d{4}-\d{2}-\d{2}/.test(String(r.valid||''))&&String(r.valid).slice(0,10)<t}
 const amt=(v,k)=>isUnk(v)?'<span class="need">확인필요</span>':esc((num(v)*k).toLocaleString());
 function brk(r,c){const m=r.rates[c],k=/^(40|45)/.test(c)?2:1;return `O/F ${esc(m.n.toLocaleString())} + LSS ${amt(r.lss,k)} + 도착지 SURCHARGE ${amt(r.surt,k)}`}
 function card(r,c,cu){const t=tot(r,c),rm=remark(r);return `<article class="card">
@@ -663,10 +668,9 @@ function render(){
   const inMon=rows.filter(r=>r.mon===sel.mon);
   POLS=uniq(inMon.map(r=>r.pol));if(!POLS.includes(sel.pol))sel.pol='';
   PODS=sel.pol?uniq(inMon.filter(r=>r.pol===sel.pol).map(r=>r.pod)):uniq(inMon.map(r=>r.pod));
-  if(!sel.pol)sel.pod='';else if(!PODS.includes(sel.pod))sel.pod=PODS.includes('BUSAN')?'BUSAN':(PODS[0]||'');
-  $('polList').innerHTML=POLS.map(v=>`<option value="${esc(v)}">`).join('');$('podList').innerHTML=PODS.map(v=>`<option value="${esc(v)}">`).join('');
-  if(document.activeElement!==$('pol'))$('pol').value=sel.pol;if(document.activeElement!==$('pod'))$('pod').value=sel.pod;
-  $('pod').placeholder=sel.pol?'도착항 입력':'POL을 먼저 입력';
+  if(!sel.pol){sel.pod='';podAuto=true}else if(!PODS.includes(sel.pod)){sel.pod=PODS.includes('BUSAN')?'BUSAN':(PODS[0]||'');podAuto=true}
+  if(document.activeElement!==$('pol'))$('pol').value=sel.pol;if(document.activeElement!==$('pod'))$('pod').value=sel.pod;$('pod').classList.toggle('dflt',podAuto);
+  $('pod').placeholder=sel.pol?'도착항 입력':'BUSAN';
   const lane=rows.filter(r=>r.pol===sel.pol&&r.pod===sel.pod);
   const set=lane.filter(r=>r.mon===sel.mon);
   const cs=cntrOrder(uniq(set.flatMap(r=>Object.keys(r.rates))));
@@ -675,17 +679,17 @@ function render(){
   const pm=prevMon(sel.mon);prevMin={};
   const blocks=cs.map(c=>{const has=set.filter(r=>r.rates[c]);const curs=uniq(has.map(r=>curOf(r,r.rates[c])));const cu=curs.includes('USD')?'USD':curs[0];
     {const q=prefer(lane.filter(r=>r.mon===pm&&r.rates[c]&&curOf(r,r.rates[c])===cu));prevMin[c]=q.length?{v:Math.min(...q.map(r=>tot(r,c))),m:pm}:{v:null,m:pm}}
-    const pool=prefer(has.filter(r=>curOf(r,r.rates[c])===cu));if(!pool.length)return '';const min=Math.min(...pool.map(r=>tot(r,c)));const win=pool.filter(r=>tot(r,c)===min);
+    const live=has.filter(r=>curOf(r,r.rates[c])===cu&&!expd(r));const pool=prefer(live);if(!pool.length)return has.some(expd)?`<section class="blk"><h3>${esc(c)} 최저가</h3><div class="panel empty">이 구간 ${esc(c)} 운임은 모두 VALID가 지났어요(만료). 선사에 새 운임을 확인하세요.</div></section>`:'';const min=Math.min(...pool.map(r=>tot(r,c)));const win=pool.filter(r=>tot(r,c)===min);
     win.forEach(r=>winners.add(r));if(win.length>1)anyTie=true;
     return `<section class="blk"><h3>${esc(c)} 최저가${win.length>1?` <span class="pill">동률 ${win.length}개 선사</span>`:''}</h3><div class="cards">${win.map(r=>card(r,c,cu)).join('')}</div></section>`}).join('');
   const tie=$('tie');tie.hidden=true;
   $('cards').innerHTML=blocks||`<div class="panel empty">${rows.length&&!sel.pol?'POL(선적항)을 입력하면 최저가 운임이 나와요.':rows.length?'이 조건에는 운임이 없습니다. 월을 바꿔 보세요.':'운임 데이터가 없습니다. 엑셀을 올려 주세요.'}</div>`;
   const c20=cs.find(c=>/^20/.test(c))||cs[0];const ord=[c20,...cs.filter(c=>c!==c20)];
-  const all=set.slice().sort((a,b)=>{if(unk(a)!==unk(b))return unk(a)?1:-1;for(const c of ord){const x=tot(a,c)??1e12,y=tot(b,c)??1e12;if(x!==y)return x-y}return String(a.carrier).localeCompare(String(b.carrier))});
-  const mins={};cs.forEach(c=>{const v=prefer(all).map(r=>tot(r,c)).filter(v=>v!=null);mins[c]=v.length?Math.min(...v):null});
+  const all=set.slice().sort((a,b)=>{if(expd(a)!==expd(b))return expd(a)?1:-1;if(unk(a)!==unk(b))return unk(a)?1:-1;for(const c of ord){const x=tot(a,c)??1e12,y=tot(b,c)??1e12;if(x!==y)return x-y}return String(a.carrier).localeCompare(String(b.carrier))});
+  const mins={};cs.forEach(c=>{const v=prefer(all.filter(r=>!expd(r))).map(r=>tot(r,c)).filter(v=>v!=null);mins[c]=v.length?Math.min(...v):null});
   tbl=all;if(qSel&&!all.some(r=>rkey(r)===qSel))qSel='';
   $('cmp').style.setProperty('--n',cs.length);$('cmp').innerHTML=`<thead><tr><th>선택</th><th>선사</th>${cs.map(c=>`<th class="n">${esc(c)} 합계</th>`).join('')}<th>상세내역 (O/F+SURCHARGE /TEU)</th><th>VALID</th><th>REMARK</th><th>선사 영업사원</th><th>S/C NO.</th><th>스케줄</th></tr></thead><tbody>`+
-   (all.length?all.map((r,i)=>{const rm=remark(r),on=rkey(r)===qSel;return `<tr${on?' class="sel"':''}><td class="c0"><input type="checkbox" class="qck" data-i="${i}" aria-label="${esc(r.carrier)} 운임으로 견적 작성"${on?' checked':''}></td><td class="c1"><b>${esc(r.carrier)}</b></td>${cs.map(c=>{const t=tot(r,c);return `<td data-l="${esc(c)}" class="n ct2${t!=null&&t===mins[c]&&(!unk(r)||prefer(all).includes(r))?' lo':''}">${r.rates[c]?money2(curOf(r,r.rates[c]),t)+(unk(r)?'<br><span class="need" style="font-size:12px">확인필요</span>':''):''}</td>`}).join('')}<td class="mx" data-l="상세">O/F ${cs.map(c=>r.rates[c]?esc(r.rates[c].n.toLocaleString()):'-').join(' / ')} · LSS ${amt(r.lss,1)} · 도착지 SURCHARGE ${amt(r.surt,1)}</td><td class="mx" data-l="VALID" style="white-space:nowrap">${esc(r.valid)}</td><td class="mx ${/확인/.test(rm)?'need':''}" data-l="REMARK">${esc(rm)}</td><td class="mx" data-l="영업사원">${whoH(r)||'-'}</td><td class="mx" data-l="S/C NO." style="white-space:nowrap">${r.sc?esc(r.sc):scNote(r)?'<span class="sur">'+esc(scNote(r))+'</span>':'-'}</td><td class="mx" data-l="스케줄"><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">열기</a></td></tr>`}).join(''):`<tr><td colspan="${cs.length+8}">이 조건에는 운임이 없습니다.</td></tr>`)+'</tbody>';
+   (all.length?all.map((r,i)=>{const rm=remark(r),on=rkey(r)===qSel;return `<tr${on?' class="sel"':''}><td class="c0"><input type="checkbox" class="qck" data-i="${i}" aria-label="${esc(r.carrier)} 운임으로 견적 작성"${on?' checked':''}></td><td class="c1"><b>${esc(r.carrier)}</b></td>${cs.map(c=>{const t=tot(r,c);return `<td data-l="${esc(c)}" class="n ct2${t!=null&&t===mins[c]&&!expd(r)&&(!unk(r)||prefer(all).includes(r))?' lo':''}">${r.rates[c]?money2(curOf(r,r.rates[c]),t)+(unk(r)?'<br><span class="need" style="font-size:12px">확인필요</span>':''):''}</td>`}).join('')}<td class="mx" data-l="상세">O/F ${cs.map(c=>r.rates[c]?esc(r.rates[c].n.toLocaleString()):'-').join(' / ')} · LSS ${amt(r.lss,1)} · 도착지 SURCHARGE ${amt(r.surt,1)}</td><td class="mx" data-l="VALID" style="white-space:nowrap">${esc(r.valid)}${expd(r)?'<br><span class="need" style="font-weight:700">만료</span>':''}</td><td class="mx ${/확인/.test(rm)?'need':''}" data-l="REMARK">${esc(rm)}</td><td class="mx" data-l="영업사원">${whoH(r)||'-'}</td><td class="mx" data-l="S/C NO." style="white-space:nowrap">${r.sc?esc(r.sc):scNote(r)?'<span class="sur">'+esc(scNote(r))+'</span>':'-'}</td><td class="mx" data-l="스케줄"><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">열기</a></td></tr>`}).join(''):`<tr><td colspan="${cs.length+8}">이 조건에는 운임이 없습니다.</td></tr>`)+'</tbody>';
   renderQuote();
   const ms=uniq(lane.map(r=>r.mon));
   lcData=cs.map(c=>{const k=/^(40|45)/.test(c)?2:1;return {c,pts:ms.map(mo=>{const q=prefer(lane.filter(r=>r.mon===mo&&r.rates[c]));if(!q.length)return null;const mn=Math.min(...q.map(r=>tot(r,c)));return {mo,v:mn,cu:curOf(q[0],q[0].rates[c]),who:q.filter(r=>tot(r,c)===mn).map(r=>r.carrier)}}).filter(Boolean)}});
@@ -765,15 +769,30 @@ $('reset').addEventListener('click',()=>{try{localStorage.removeItem('rl_data')}
 $('pub').addEventListener('click',publish);
 $('lcSel').addEventListener('change',e=>{lcC=e.target.value;render()});
 $('mon').addEventListener('change',e=>{sel.mon=e.target.value;render()});
-function pinPick(id,force){const el=$(id),list=id==='pol'?POLS:PODS,v=el.value.trim().toUpperCase();if(v!==sel[id])$(id+'Msg').textContent='';
-  if(!v){if(force&&id==='pol'){sel.pol='';render()}if(force&&id==='pod')el.value=sel.pod;return}
-  let hit=list.includes(v)?v:null;
-  if(!hit&&force){hit=list.find(x=>x.startsWith(v))||list.find(x=>x.includes(v))||null;if(!hit){$(id+'Msg').textContent=`'${v}'에 맞는 항구가 없어요`;el.value=sel[id];return}}
-  if(hit&&hit!==sel[id]){sel[id]=hit;el.value=hit;if(id==='pol')sel.pod='';render()}else if(hit)el.value=hit}
-for(const id of ['pol','pod']){const el=$(id);
-  el.addEventListener('input',()=>pinPick(id,false));el.addEventListener('change',()=>pinPick(id,true));
-  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pinPick(id,true);el.blur()}});
-  el.addEventListener('focus',()=>el.select());el.addEventListener('click',()=>el.select());}
+function pinList(id){return id==='pol'?POLS:PODS}
+function pinSet(id,v){if(id==='pod')podAuto=false;$(id).value=v;if(v!==sel[id]){$(id+'Msg').textContent='';sel[id]=v;if(id==='pol')sel.pod='';render()}else $('pod').classList.toggle('dflt',podAuto)}
+function cbOpen(id,all){const el=$(id),ul=$(id+'List'),v=all?'':el.value.trim().toUpperCase();const L=pinList(id);
+  const hit=v?[...L.filter(x=>x.startsWith(v)),...L.filter(x=>!x.startsWith(v)&&x.includes(v))]:L;
+  ul.innerHTML=hit.length?hit.map((x,i)=>`<li role="option" data-v="${esc(x)}" class="${i===0&&v?'on ':''}${x===sel[id]?'cur':''}">${esc(x)}</li>`).join(''):`<li class="none">${L.length?'맞는 항구가 없어요':'POL을 먼저 입력하세요'}</li>`;
+  ul.hidden=false;el.setAttribute('aria-expanded','true');const c=ul.querySelector('.cur');if(all&&c)c.scrollIntoView({block:'nearest'})}
+function cbClose(id){$(id+'List').hidden=true;$(id).setAttribute('aria-expanded','false')}
+function pinPick(id){const el=$(id),L=pinList(id),v=el.value.trim().toUpperCase();
+  if(!v){if(id==='pol'&&sel.pol){sel.pol='';render()}else el.value=sel[id];return}
+  const hit=L.includes(v)?v:(L.find(x=>x.startsWith(v))||L.find(x=>x.includes(v)));
+  if(!hit){$(id+'Msg').textContent=`'${v}'에 맞는 항구가 없어요`;el.value=sel[id];return}
+  pinSet(id,hit)}
+for(const id of ['pol','pod']){const el=$(id),ul=$(id+'List');
+  el.addEventListener('input',()=>{cbOpen(id,false);const v=el.value.trim().toUpperCase();if(pinList(id).includes(v)&&v!==sel[id]){if(id==='pod')podAuto=false;sel[id]=v;if(id==='pol')sel.pod='';render()}});
+  el.addEventListener('focus',()=>{el.select();cbOpen(id,true)});
+  el.addEventListener('click',()=>{el.select();if(ul.hidden)cbOpen(id,true)});
+  el.addEventListener('keydown',e=>{const items=[...ul.querySelectorAll('li[data-v]')];let k=items.findIndex(x=>x.classList.contains('on'));
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(ul.hidden){cbOpen(id,true);return}if(!items.length)return;k=e.key==='ArrowDown'?Math.min(items.length-1,k+1):Math.max(0,k-1);items.forEach((x,i)=>x.classList.toggle('on',i===k));items[k].scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();const on=items[k],was=!ul.hidden;cbClose(id);if(was&&on)pinSet(id,on.dataset.v);else pinPick(id);el.blur()}
+    else if(e.key==='Escape'){cbClose(id);el.value=sel[id];el.blur()}
+    else if(e.key==='Tab'){cbClose(id);pinPick(id)}});
+  el.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==el){cbClose(id);pinPick(id)}},150));
+  ul.addEventListener('mousedown',e=>{e.preventDefault();const li=e.target.closest('li[data-v]');if(!li)return;cbClose(id);pinSet(id,li.dataset.v);el.blur()});
+  document.querySelector(`.cbtn[data-for="${id}"]`).addEventListener('mousedown',e=>{e.preventDefault();if(!ul.hidden){cbClose(id);return}el.focus();el.select();cbOpen(id,true)});}
 
 $('map').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;roles[+s.dataset.i]=s.value;parse();render()});
 $('alias').addEventListener('input',()=>{store.set('rl_alias',$('alias').value);buildAlias();if(sheet){parse();render()}});
