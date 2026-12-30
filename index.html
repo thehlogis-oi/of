@@ -137,7 +137,7 @@ tr.sel td{background:var(--blueBg)}
 @media print{body.pq *{visibility:hidden!important}body.pq #qDoc,body.pq #qDoc *{visibility:visible!important}body.pq #qDoc{position:absolute;left:0;top:0;width:100%}body.pq #qDoc>div{box-shadow:none!important;margin:0!important}}
 .btn.pub{background:var(--amber);border-color:var(--amber);color:var(--panel)}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:empty{display:none}.seg{width:100%}.seg button{flex:1}}
-.credit{margin:28px 0 8px;text-align:center;font-size:11px;color:#9ca3af}@media print{.credit{display:none}}
+.polx{display:inline-block;font-size:12.5px;font-weight:700;color:#b45309;background:light-dark(#FFF4E5,#3a2a12);border:1px solid light-dark(#F6C98B,#7a5320);border-radius:6px;padding:2px 8px}.credit a{color:inherit;text-decoration:underline}.credit{margin:28px 0 8px;text-align:center;font-size:11px;color:#9ca3af}@media print{.credit{display:none}}
 body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{display:none}body.locked .fbBtn{display:none}
 #lock{max-width:420px;width:100%;margin:8vh auto 0;display:flex;flex-direction:column;gap:14px}#lock h1{font-size:20px;margin:0}
 #lockF{display:flex;flex-direction:column;gap:12px}#lockF input[type=password]{font-size:16px}#lockF .fl{flex:none}
@@ -243,7 +243,7 @@ body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{dis
 <textarea id="links" spellcheck="false"></textarea>
 <button class="btn" id="copyTpl" type="button" style="margin-top:10px">엑셀 양식 머리글 복사</button>
 </details>
-<p class="credit">제작·관리: 하수민</p>
+<p class="credit">제작 관련 문의 : 하수민 차장 T. 070-4102-3330 / <a href="mailto:sumin@thehlogis.com">sumin@thehlogis.com</a></p>
 </main>
 <button class="btn pri fbBtn" id="fbOpen" type="button" hidden>수정 요청</button>
 <div class="fbPan" id="fbPan" hidden>
@@ -652,10 +652,15 @@ const prefer=a=>{const ok=a.filter(r=>!unk(r));return ok.length?ok:a};
 function kstDay(){if(window.__TODAY)return window.__TODAY;return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function expd(r){const t=kstDay();return sel.mon===t.slice(0,7)&&/^\d{4}-\d{2}-\d{2}/.test(String(r.valid||''))&&String(r.valid).slice(0,10)<t}
 const amt=(v,k)=>isUnk(v)?'<span class="need">확인필요</span>':esc((num(v)*k).toLocaleString());
-function brk(r,c){const m=r.rates[c],k=/^(40|45)/.test(c)?2:1;return `O/F ${esc(m.n.toLocaleString())} + LSS ${amt(r.lss,k)} + 도착지 SURCHARGE ${amt(r.surt,k)}`}
+// 선적지 별도 항목(LSS·CLS·PSS 등): 합계에 없으므로 'LSS 0' 대신 따로 표시 (동료 문의로 변경, 계산은 그대로)
+function polEx(r){const t=[r.lss,r.etc].map(x=>String(x||'')).join(' / ');const o=[];for(const m of t.matchAll(/선적지\s*([A-Z][A-Z\/()+\- ]*?)\s*(?:\(금액 없음\)\s*)?별도/gi)){for(const x of m[1].split(/[\/,+]/).map(v=>v.trim().toUpperCase()).filter(Boolean))if(!o.includes(x))o.push(x)}return o}
+function lssPol(r){return !num(r.lss)&&!isUnk(r.lss)&&polEx(r).some(x=>/^(LSS|CLS)/.test(x))}
+function polTag(r){const o=polEx(r);return o.length?`<span class="polx">선적지 ${esc(o.join('·'))} 별도 (합계 미포함)</span>`:''}
+function fLab(r){return lssPol(r)?'O/F + 도착지 SURCHARGE':'O/F + LSS + 도착지 SURCHARGE'}
+function brk(r,c){const m=r.rates[c],k=/^(40|45)/.test(c)?2:1;return `O/F ${esc(m.n.toLocaleString())}${lssPol(r)?'':' + LSS '+amt(r.lss,k)} + 도착지 SURCHARGE ${amt(r.surt,k)}`}
 function card(r,c,cu){const t=tot(r,c),rm=remark(r);return `<article class="card">
 <div class="ct"><b>${esc(r.carrier)}${KO[key(r.carrier)]?' '+esc(KO[key(r.carrier)]):''}</b><small>${esc(c)} 최저가</small></div>
-<div><div class="k" style="font-size:13px;color:var(--mute)">${esc(c)} 합계 (O/F + LSS + 도착지 SURCHARGE)</div><div class="big">${money2(cu,t)}</div>${momHtml(c,cu,t)}<div class="diff">${brk(r,c)}</div>${unk(r)?'<div class="need" style="font-size:13px;margin-top:4px">LSS 또는 SURCHARGE가 확인필요라 0으로 계산했습니다. 이 구간에 확정 운임이 없어 표시합니다.</div>':''}</div>
+<div><div class="k" style="font-size:13px;color:var(--mute)">${esc(c)} 합계 (${fLab(r)})</div><div class="big">${money2(cu,t)}</div>${momHtml(c,cu,t)}<div class="diff">${brk(r,c)}</div>${polTag(r)?'<div style="margin-top:4px">'+polTag(r)+'</div>':''}${unk(r)?'<div class="need" style="font-size:13px;margin-top:4px">LSS 또는 SURCHARGE가 확인필요라 0으로 계산했습니다. 이 구간에 확정 운임이 없어 표시합니다.</div>':''}</div>
 <div class="kv">${r.sc||scNote(r)?`<span class="k">S/C NO.</span><span>${r.sc?esc(r.sc):'<span class="sur">'+esc(scNote(r))+'</span>'}</span>`:''}
 <span class="k">VALID DATE</span><span>${r.valid?'~ '+esc(r.valid):'-'}</span>
 <span class="k">선사 영업사원</span><span>${whoH(r)||'-'}${r.ct&&r.ct.mail?'<br>'+esc(r.ct.mail):''}${ctNote(r)?'<br><span class="sur">'+esc(ctNote(r))+'</span>':''}</span>
@@ -696,7 +701,7 @@ function render(){
   const mins={};cs.forEach(c=>{const v=prefer(all.filter(r=>!expd(r))).map(r=>tot(r,c)).filter(v=>v!=null);mins[c]=v.length?Math.min(...v):null});
   tbl=all;if(qSel&&!all.some(r=>rkey(r)===qSel))qSel='';
   $('cmp').style.setProperty('--n',cs.length);$('cmp').innerHTML=`<thead><tr><th>선택</th><th>선사</th>${cs.map(c=>`<th class="n">${esc(c)} 합계</th>`).join('')}<th>상세내역 (O/F+SURCHARGE /TEU)</th><th>VALID</th><th>REMARK</th><th>선사 영업사원</th><th>S/C NO.</th><th>스케줄</th></tr></thead><tbody>`+
-   (all.length?all.map((r,i)=>{const rm=remark(r),on=rkey(r)===qSel;return `<tr${on?' class="sel"':''}><td class="c0"><input type="checkbox" class="qck" data-i="${i}" aria-label="${esc(r.carrier)} 운임으로 견적 작성"${on?' checked':''}></td><td class="c1"><b>${esc(r.carrier)}</b></td>${cs.map(c=>{const t=tot(r,c);return `<td data-l="${esc(c)}" class="n ct2${t!=null&&t===mins[c]&&!expd(r)&&(!unk(r)||prefer(all).includes(r))?' lo':''}">${r.rates[c]?money2(curOf(r,r.rates[c]),t)+(unk(r)?'<br><span class="need" style="font-size:12px">확인필요</span>':''):''}</td>`}).join('')}<td class="mx" data-l="상세">O/F ${cs.map(c=>r.rates[c]?esc(r.rates[c].n.toLocaleString()):'-').join(' / ')} · LSS ${amt(r.lss,1)} · 도착지 SURCHARGE ${amt(r.surt,1)}</td><td class="mx" data-l="VALID" style="white-space:nowrap">${esc(r.valid)}${expd(r)?'<br><span class="need" style="font-weight:700">만료</span>':''}</td><td class="mx ${/확인/.test(rm)?'need':''}" data-l="REMARK">${esc(rm)}</td><td class="mx" data-l="영업사원">${whoH(r)||'-'}</td><td class="mx" data-l="S/C NO." style="white-space:nowrap">${r.sc?esc(r.sc):scNote(r)?'<span class="sur">'+esc(scNote(r))+'</span>':'-'}</td><td class="mx" data-l="스케줄"><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">열기</a></td></tr>`}).join(''):`<tr><td colspan="${cs.length+8}">이 조건에는 운임이 없습니다.</td></tr>`)+'</tbody>';
+   (all.length?all.map((r,i)=>{const rm=remark(r),on=rkey(r)===qSel;return `<tr${on?' class="sel"':''}><td class="c0"><input type="checkbox" class="qck" data-i="${i}" aria-label="${esc(r.carrier)} 운임으로 견적 작성"${on?' checked':''}></td><td class="c1"><b>${esc(r.carrier)}</b></td>${cs.map(c=>{const t=tot(r,c);return `<td data-l="${esc(c)}" class="n ct2${t!=null&&t===mins[c]&&!expd(r)&&(!unk(r)||prefer(all).includes(r))?' lo':''}">${r.rates[c]?money2(curOf(r,r.rates[c]),t)+(unk(r)?'<br><span class="need" style="font-size:12px">확인필요</span>':''):''}</td>`}).join('')}<td class="mx" data-l="상세">O/F ${cs.map(c=>r.rates[c]?esc(r.rates[c].n.toLocaleString()):'-').join(' / ')} ${lssPol(r)?'':' · LSS '+amt(r.lss,1)} · 도착지 SURCHARGE ${amt(r.surt,1)}${polTag(r)?'<br>'+polTag(r):''}</td><td class="mx" data-l="VALID" style="white-space:nowrap">${esc(r.valid)}${expd(r)?'<br><span class="need" style="font-weight:700">만료</span>':''}</td><td class="mx ${/확인/.test(rm)?'need':''}" data-l="REMARK">${esc(rm)}</td><td class="mx" data-l="영업사원">${whoH(r)||'-'}</td><td class="mx" data-l="S/C NO." style="white-space:nowrap">${r.sc?esc(r.sc):scNote(r)?'<span class="sur">'+esc(scNote(r))+'</span>':'-'}</td><td class="mx" data-l="스케줄"><a href="${esc(linkFor(r))}" target="_blank" rel="noopener">열기</a></td></tr>`}).join(''):`<tr><td colspan="${cs.length+8}">이 조건에는 운임이 없습니다.</td></tr>`)+'</tbody>';
   renderQuote();
   const ms=uniq(lane.map(r=>r.mon));
   lcData=cs.map(c=>{const k=/^(40|45)/.test(c)?2:1;return {c,pts:ms.map(mo=>{const q=prefer(lane.filter(r=>r.mon===mo&&r.rates[c]));if(!q.length)return null;const mn=Math.min(...q.map(r=>tot(r,c)));return {mo,v:mn,cu:curOf(q[0],q[0].rates[c]),who:q.filter(r=>tot(r,c)===mn).map(r=>r.carrier)}}).filter(Boolean)}});
