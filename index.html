@@ -43,7 +43,7 @@ h2{margin:0;font-size:18px;font-weight:700}
 .btn:focus-visible,select:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
 #drop.over{outline:2px dashed var(--blue);outline-offset:4px}
 .filters{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
-.cbx{position:relative;display:block}.cbx .pin{width:100%;box-sizing:border-box;padding-right:40px}.cbtn{position:absolute;right:1px;top:1px;bottom:1px;width:38px;border:0;background:transparent;color:var(--ink);font-size:16px;cursor:pointer;border-radius:0 8px 8px 0}.cbl{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:280px;overflow:auto;margin:0;padding:4px 0;list-style:none;background:var(--panel);border:1px solid var(--field);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12)}.cbl li{padding:9px 12px;font-size:15px;color:var(--ink);cursor:pointer}.cbl li.on,.cbl li:hover{background:#eef3fa}.cbl li.cur{font-weight:700;color:var(--blue)}.cbl .none{color:var(--mute);cursor:default}
+.cbx{position:relative;display:block}.cbx .pin{width:100%;box-sizing:border-box;padding-right:40px}.cbtn{position:absolute;right:1px;top:1px;bottom:1px;width:38px;border:0;background:transparent;color:var(--ink);font-size:16px;cursor:pointer;border-radius:0 8px 8px 0}.cbl{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:280px;overflow:auto;margin:0;padding:4px 0;list-style:none;background:var(--panel);border:1px solid var(--field);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12)}.cbl li{padding:9px 12px;font-size:15px;color:var(--ink);cursor:pointer}.cbl li.on,.cbl li:hover{background:#eef3fa}.cbl .ctry{color:var(--mute);font-weight:400}.cbl li.cur{font-weight:700;color:var(--blue)}.cbl .none{color:var(--mute);cursor:default}
 .pin{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit;text-transform:uppercase}.pin::placeholder{text-transform:none;color:#6b7280}.pin.dflt{color:#6b7280}.pin.dflt:focus{color:var(--ink)}.pin:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}.pmsg{font-size:12px;color:var(--red,#c0392b)}.pmsg:empty{display:none}
 .qhint{font-weight:700;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 12px;margin:4px 0 10px}
 .filters label,.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);flex:1 1 170px}
@@ -321,7 +321,7 @@ function qData(r){
     if(subs.length>1)lt={v:lcK,bl:lcBl};
     const ofK=by(c=>Math.round(toK(cu,ofTot[c])));gt={ofK,lcK,lcBl,tot:by(c=>ofK[c]+lcK[c])}}
   return {cs,qty,cu,of,ofTot,lr,showBL,subs,lt,gt,fx,bad,needFx:!(fx>0),cust:$('qCust').value.trim(),date:$('qDate').value,valid:$('qValid').value.trim(),name:$('qName').value.trim(),tel:$('qTel').value.trim(),mail:$('qMail').value.trim(),car:$('qCar').checked,
-    route:`${r.pol} → ${r.pod}`,carrier:r.carrier,rem:$('qRem').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+    route:`${plab(r.pol)} → ${plab(r.pod)}`,froute:`${r.pol}-${r.pod}`,carrier:r.carrier,rem:$('qRem').value.split('\n').map(x=>x.trim()).filter(Boolean)};
 }
 /* 견적서 한 장을 표 모델로 만들어 HTML·엑셀·메일이 같은 모양이 되게 한다 */
 const NAVY='#002060',GOLD='#BF9000',FONT="'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
@@ -434,7 +434,7 @@ function renderQuote(){const r=selRow();$('qt').hidden=!r;if(!r){qFor='';return}
   if(qFor!==qSel){qFor=qSel;$('qValid').value=r.valid||'';$('qRem').value=defRemark(r);qMsg('')}
   $('qRoute').textContent=`${r.carrier} · ${r.pol} → ${r.pod} · ${monLabel(r.mon)}`;
   const has=k=>Object.keys(r.rates).some(c=>k==='20'?/^20/.test(c):!/^20/.test(c));['20','40'].forEach(k=>{$('qQ'+k).disabled=!has(k)});upd()}
-function qName(D,ext){return `견적서_${(D.cust||'고객').replace(/[\\/:*?"<>|]/g,'')}_${D.route.replace(/ → /,'-').replace(/[\\/:*?"<>|]/g,'')}_${D.date||todayStr()}.${ext}`}
+function qName(D,ext){return `견적서_${(D.cust||'고객').replace(/[\\/:*?"<>|]/g,'')}_${(D.froute||D.route).replace(/ → /,'-').replace(/[\\/:*?"<>|]/g,'')}_${D.date||todayStr()}.${ext}`}
 async function saveFile(name,data,mime){const blob=new Blob([data],{type:mime});
   if(dl){try{await dl.save({filename:name,data:blob});return true}catch(e){qMsg('저장하지 못했습니다: '+(e&&e.message||e));return false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
@@ -573,6 +573,11 @@ const key=s=>String(s??'').toUpperCase().replace(/[\s_.\-()'’"]/g,'');
 
 let fromFile=false,cur=null,meta=null,db=null,canPub=false,pubArm=false;
 let contacts=[],ctRaw=null,aliasMap={},linkList=[],sheet=null,roles=[],rows=[],srcName='',merged={};
+// 항구 → 국가 (페이지 안 대응표. 없는 항구는 포트명만 보이고 관리자 점검에 표시)
+const PORT_CTRY={"DALIAN":"CHINA","DANDONG":"CHINA","GAOMING":"CHINA","HUANGPU":"CHINA","JIANGMEN":"CHINA","JIUJIANG":"CHINA","LIANYUNGANG":"CHINA","NANJING":"CHINA","NANSHA":"CHINA","NANTONG":"CHINA","NINGBO":"CHINA","PRD":"CHINA","QINGDAO":"CHINA","SANRONG":"CHINA","SANSHUI":"CHINA","SHANGHAI":"CHINA","SHANTOU":"CHINA","SHEKOU":"CHINA","TAICANG":"CHINA","TIANJIN":"CHINA","WUHAN":"CHINA","XIAMEN":"CHINA","XINGANG":"CHINA","YANTAI":"CHINA","YUNFU":"CHINA","ZHANGJIAGANG":"CHINA","ZHANGJIGANG":"CHINA","KEELUNG":"TAIWAN","BANGKOK":"THAILAND","LAEM CHABANG":"THAILAND","LAEMCHABANG":"THAILAND","CHATTOGRAM":"BANGLADESH","DANANG":"VIETNAM","HAIPHONG":"VIETNAM","HOCHIMINH":"VIETNAM","HAKATA":"JAPAN","HIBIKI":"JAPAN","KOBE":"JAPAN","MOJI":"JAPAN","NAGOYA":"JAPAN","OSAKA":"JAPAN","TOKUYAMA":"JAPAN","TOKYO":"JAPAN","YOKOHAMA":"JAPAN","KANMON":"JAPAN","MOJI/HAKATA":"JAPAN","MAIN PORT":"JAPAN","JAPAN MAIN":"JAPAN","TOKYO (MAIN PORT)":"JAPAN","ICD AHMEDABAD":"INDIA","MUNDRA":"INDIA","KARACHI":"PAKISTAN","JAKARTA":"INDONESIA","SEMARANG":"INDONESIA","SURABAYA":"INDONESIA","MANILA":"PHILIPPINES","PASIRGUDANG":"MALAYSIA","PENANG":"MALAYSIA","PORT KLANG":"MALAYSIA","PORT KELANG":"MALAYSIA","SINGAPORE":"SINGAPORE","YANGON":"MYANMAR","VLADIVOSTOK":"RUSSIA","BUSAN":"KOREA","INCHEON":"KOREA","KWANGYANG":"KOREA","PYEONGTAEK":"KOREA","ULSAN":"KOREA","GUNSAN":"KOREA","KUNSAN":"KOREA"};
+function pBase(p){return String(p||'').toUpperCase().replace(/\s*\((REEFER|RF|IN [A-Z ]+)\)\s*$/,'').replace(/\(RF\)$/,'').trim()}
+function ctry(p){const b=pBase(p);return PORT_CTRY[b]||PORT_CTRY[b.replace(/\s*\([^)]*\)\s*$/,'').trim()]||''}
+function plab(p){if(!p)return '';const c=ctry(p);return c&&c!==pBase(p)?`${p}, ${c}`:String(p)}
 const sel={pol:'',pod:'',mon:'',cntr:''};let POLS=[],PODS=[],podAuto=true;
 
 function buildAlias(){aliasMap={};for(const t of [PORTS,$('alias').value])for(const ln of t.split('\n')){const [std,rest]=ln.split('=');if(!rest)continue;const s=std.trim().toUpperCase();aliasMap[key(s)]=s;for(const a of rest.split(','))if(a.trim())aliasMap[key(a)]=s}}
@@ -669,12 +674,12 @@ function render(){
   POLS=uniq(inMon.map(r=>r.pol));if(!POLS.includes(sel.pol))sel.pol='';
   PODS=sel.pol?uniq(inMon.filter(r=>r.pol===sel.pol).map(r=>r.pod)):uniq(inMon.map(r=>r.pod));
   if(!sel.pol){sel.pod='';podAuto=true}else if(!PODS.includes(sel.pod)){sel.pod=PODS.includes('BUSAN')?'BUSAN':(PODS[0]||'');podAuto=true}
-  if(document.activeElement!==$('pol'))$('pol').value=sel.pol;if(document.activeElement!==$('pod'))$('pod').value=sel.pod;$('pod').classList.toggle('dflt',podAuto);
+  if(document.activeElement!==$('pol'))$('pol').value=plab(sel.pol);if(document.activeElement!==$('pod'))$('pod').value=plab(sel.pod);$('pod').classList.toggle('dflt',podAuto);
   $('pod').placeholder=sel.pol?'도착항 입력':'BUSAN';
   const lane=rows.filter(r=>r.pol===sel.pol&&r.pod===sel.pod);
   const set=lane.filter(r=>r.mon===sel.mon);
   const cs=cntrOrder(uniq(set.flatMap(r=>Object.keys(r.rates))));
-  $('route').textContent=sel.pol?`${sel.pol} → ${sel.pod} · ${monLabel(sel.mon)}`:'';
+  $('route').textContent=sel.pol?`${plab(sel.pol)} → ${plab(sel.pod)} · ${monLabel(sel.mon)}`:'';
   const winners=new Set();let anyTie=false;
   const pm=prevMon(sel.mon);prevMin={};
   const blocks=cs.map(c=>{const has=set.filter(r=>r.rates[c]);const curs=uniq(has.map(r=>curOf(r,r.rates[c])));const cu=curs.includes('USD')?'USD':curs[0];
@@ -770,25 +775,25 @@ $('pub').addEventListener('click',publish);
 $('lcSel').addEventListener('change',e=>{lcC=e.target.value;render()});
 $('mon').addEventListener('change',e=>{sel.mon=e.target.value;render()});
 function pinList(id){return id==='pol'?POLS:PODS}
-function pinSet(id,v){if(id==='pod')podAuto=false;$(id).value=v;if(v!==sel[id]){$(id+'Msg').textContent='';sel[id]=v;if(id==='pol')sel.pod='';render()}else $('pod').classList.toggle('dflt',podAuto)}
+function pinSet(id,v){if(id==='pod')podAuto=false;$(id).value=plab(v);if(v!==sel[id]){$(id+'Msg').textContent='';sel[id]=v;if(id==='pol')sel.pod='';render()}else $('pod').classList.toggle('dflt',podAuto)}
 function cbOpen(id,all){const el=$(id),ul=$(id+'List'),v=all?'':el.value.trim().toUpperCase();const L=pinList(id);
-  const hit=v?[...L.filter(x=>x.startsWith(v)),...L.filter(x=>!x.startsWith(v)&&x.includes(v))]:L;
-  ul.innerHTML=hit.length?hit.map((x,i)=>`<li role="option" data-v="${esc(x)}" class="${i===0&&v?'on ':''}${x===sel[id]?'cur':''}">${esc(x)}</li>`).join(''):`<li class="none">${L.length?'맞는 항구가 없어요':'POL을 먼저 입력하세요'}</li>`;
+  const hit=v?[...L.filter(x=>plab(x).startsWith(v)),...L.filter(x=>!plab(x).startsWith(v)&&plab(x).includes(v))]:L;
+  ul.innerHTML=hit.length?hit.map((x,i)=>`<li role="option" data-v="${esc(x)}" class="${i===0&&v?'on ':''}${x===sel[id]?'cur':''}">${esc(x)}${ctry(x)&&ctry(x)!==pBase(x)?`<span class="ctry">, ${esc(ctry(x))}</span>`:''}</li>`).join(''):`<li class="none">${L.length?'맞는 항구가 없어요':'POL을 먼저 입력하세요'}</li>`;
   ul.hidden=false;el.setAttribute('aria-expanded','true');const c=ul.querySelector('.cur');if(all&&c)c.scrollIntoView({block:'nearest'})}
 function cbClose(id){$(id+'List').hidden=true;$(id).setAttribute('aria-expanded','false')}
 function pinPick(id){const el=$(id),L=pinList(id),v=el.value.trim().toUpperCase();
-  if(!v){if(id==='pol'&&sel.pol){sel.pol='';render()}else el.value=sel[id];return}
-  const hit=L.includes(v)?v:(L.find(x=>x.startsWith(v))||L.find(x=>x.includes(v)));
-  if(!hit){$(id+'Msg').textContent=`'${v}'에 맞는 항구가 없어요`;el.value=sel[id];return}
+  if(!v){if(id==='pol'&&sel.pol){sel.pol='';render()}else el.value=plab(sel[id]);return}
+  const hit=L.find(x=>x===v||plab(x)===v)||L.find(x=>plab(x).startsWith(v))||L.find(x=>plab(x).includes(v));
+  if(!hit){$(id+'Msg').textContent=`'${v}'에 맞는 항구가 없어요`;el.value=plab(sel[id]);return}
   pinSet(id,hit)}
 for(const id of ['pol','pod']){const el=$(id),ul=$(id+'List');
-  el.addEventListener('input',()=>{cbOpen(id,false);const v=el.value.trim().toUpperCase();if(pinList(id).includes(v)&&v!==sel[id]){if(id==='pod')podAuto=false;sel[id]=v;if(id==='pol')sel.pod='';render()}});
+  el.addEventListener('input',()=>{cbOpen(id,false);const v0=el.value.trim().toUpperCase(),v=pinList(id).find(x=>x===v0||plab(x)===v0);if(v&&v!==sel[id]){if(id==='pod')podAuto=false;sel[id]=v;if(id==='pol')sel.pod='';render()}});
   el.addEventListener('focus',()=>{el.select();cbOpen(id,true)});
   el.addEventListener('click',()=>{el.select();if(ul.hidden)cbOpen(id,true)});
   el.addEventListener('keydown',e=>{const items=[...ul.querySelectorAll('li[data-v]')];let k=items.findIndex(x=>x.classList.contains('on'));
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(ul.hidden){cbOpen(id,true);return}if(!items.length)return;k=e.key==='ArrowDown'?Math.min(items.length-1,k+1):Math.max(0,k-1);items.forEach((x,i)=>x.classList.toggle('on',i===k));items[k].scrollIntoView({block:'nearest'})}
     else if(e.key==='Enter'){e.preventDefault();const on=items[k],was=!ul.hidden;cbClose(id);if(was&&on)pinSet(id,on.dataset.v);else pinPick(id);el.blur()}
-    else if(e.key==='Escape'){cbClose(id);el.value=sel[id];el.blur()}
+    else if(e.key==='Escape'){cbClose(id);el.value=plab(sel[id]);el.blur()}
     else if(e.key==='Tab'){cbClose(id);pinPick(id)}});
   el.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==el){cbClose(id);pinPick(id)}},150));
   ul.addEventListener('mousedown',e=>{e.preventDefault();const li=e.target.closest('li[data-v]');if(!li)return;cbClose(id);pinSet(id,li.dataset.v);el.blur()});
@@ -809,6 +814,7 @@ function runCheck(){const L=[];const mons=uniq(rows.map(r=>r.mon).filter(m=>/^\d
   const cv=window.__conv;if(cv)L.push(['ok',`새 양식(SURCHARGE 시트)으로 LSS·SURCHARGE를 자동 계산했습니다 · 이전 달 운임 ${cv.carried.toLocaleString()}건 이어 붙임${cv.split?` · POD 여러 항구 ${cv.split}줄을 항구별로 나눔`:''}`]);if(cv.hist)L.push(['bad',`이전 데이터에 없던 ${cv.histM.map(monLabel).join(', ')} 운임 ${cv.hist}건은 이 파일의 지난 운임 시트에서 이번 달 SURCHARGE 금액으로 계산했습니다`,'그 달 실제 할증료와 다를 수 있어요. 월별 추이 참고용입니다. 평소처럼 같은 PC·같은 브라우저에서 관리자용 HTML을 쓰면 이 경고는 나오지 않아요.','선적지 LSS는 도착지 합계에서 뺍니다. SURCHARGE 시트에 금액이 없는 항목은 확인필요로 둡니다.']);
   const nv=rows.filter(r=>r.mon==='월 미지정');L.push(nv.length?['bad',`VALID 날짜가 없거나 읽을 수 없는 운임 ${nv.length}건`,ex(nv.map(rt))]:['ok','VALID 날짜 모두 정상']);
   const uk=cur2.filter(unk);L.push(uk.length?['bad',`${monLabel(lm)} LSS·SURCHARGE 확인필요 ${uk.length}건 (최저가 계산에서 빠집니다)`,ex(uk.map(rt))]:['ok',`${monLabel(lm)} 확인필요 운임 없음`]);
+  {const nc=uniq(cur2.flatMap(r=>[r.pol,r.pod])).filter(p=>p&&!ctry(p));L.push(nc.length?['bad',`${monLabel(lm)} 국가명이 없는 항구 ${nc.length}개 (포트명만 보입니다 · Claude에게 국가 추가 요청)`,ex(nc,12)]:['ok','모든 항구에 국가명 있음'])}
   if(basePorts.size){const np=uniq(rows.flatMap(r=>[r.pol,r.pod]).filter(p=>!basePorts.has(p)));L.push(np.length?['bad',`처음 보는 항구명 ${np.length}개 (철자가 다르면 따로 나옵니다)`,ex(np,12)]:['ok','항구명 모두 기존과 같음'])}
   const nc=uniq(cur2.filter(r=>!r.ct).map(r=>r.carrier));L.push(nc.length?['bad',`"선사별 담당자" 시트에 담당자가 없는 선사 ${nc.length}곳`,ex(nc,12)]:['ok','모든 선사에 담당자 있음']);
   const low=cur2.filter(r=>Object.values(r.rates).some(m=>m.n>0&&m.n<30));L.push(low.length?['bad',`${monLabel(lm)} O/F가 30 미만인 운임 ${low.length}건 (입력 실수인지 확인)`,ex(low.map(r=>rt(r)+' '+Object.entries(r.rates).map(([c,m])=>c+' '+m.n).join('/')))]:['ok','비정상적으로 낮은 운임 없음']);
