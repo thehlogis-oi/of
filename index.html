@@ -43,6 +43,7 @@ h2{margin:0;font-size:18px;font-weight:700}
 .btn:focus-visible,select:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
 #drop.over{outline:2px dashed var(--blue);outline-offset:4px}
 .filters{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.filters .srch{flex:1 1 100%}.filters .srch input{font-size:15px}.filters .srch .note{min-height:1em;margin:0}
 .filters label,.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);flex:1 1 170px}
 select{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:16px;color:var(--ink);background:var(--panel);font-family:inherit}
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--field);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}
@@ -166,6 +167,7 @@ body.locked main>*:not(#lock){display:none!important}body:not(.locked) #lock{dis
 
 <section class="panel filters" aria-label="조회 조건">
 <label>해당월 (VALID 기준)<select id="mon"></select></label>
+<label class="srch">구간 검색 (POL·POD 일부만 입력해도 돼요)<input id="q" list="qList" placeholder="예: XIAMEN 또는 QINGDAO BUSAN" autocomplete="off" enterkeyhint="search"><datalist id="qList"></datalist><span class="note" id="qMsg"></span></label>
 <label>POL (선적항)<select id="pol"></select></label>
 <label>POD (도착항)<select id="pod"></select></label>
 
@@ -568,7 +570,7 @@ const key=s=>String(s??'').toUpperCase().replace(/[\s_.\-()'’"]/g,'');
 
 let fromFile=false,cur=null,meta=null,db=null,canPub=false,pubArm=false;
 let contacts=[],ctRaw=null,aliasMap={},linkList=[],sheet=null,roles=[],rows=[],srcName='',merged={};
-const sel={pol:'',pod:'',mon:'',cntr:''};
+const sel={pol:'',pod:'',mon:'',cntr:''};let LANES=[];
 
 function buildAlias(){aliasMap={};for(const t of [PORTS,$('alias').value])for(const ln of t.split('\n')){const [std,rest]=ln.split('=');if(!rest)continue;const s=std.trim().toUpperCase();aliasMap[key(s)]=s;for(const a of rest.split(','))if(a.trim())aliasMap[key(a)]=s}}
 function buildLinks(){linkList=[];for(const t of [$('links').value,LINKS])for(const ln of t.split('\n')){const i=ln.indexOf('=');if(i<1)continue;const u=ln.slice(i+1).trim();if(/^https?:\/\//.test(u))linkList.push([key(ln.slice(0,i)),u])}}
@@ -655,6 +657,7 @@ function render(){
   const inMon=rows.filter(r=>r.mon===sel.mon);
   sel.pol=fill('pol',uniq(inMon.map(r=>r.pol)),sel.pol);
   sel.pod=fill('pod',uniq(inMon.filter(r=>r.pol===sel.pol).map(r=>r.pod)),sel.pod);
+  LANES=uniq(inMon.map(r=>r.pol+' → '+r.pod));$('qList').innerHTML=LANES.map(v=>`<option value="${esc(v)}">`).join('');
   const lane=rows.filter(r=>r.pol===sel.pol&&r.pod===sel.pod);
   const set=lane.filter(r=>r.mon===sel.mon);
   const cs=cntrOrder(uniq(set.flatMap(r=>Object.keys(r.rates))));
@@ -753,6 +756,16 @@ $('reset').addEventListener('click',()=>{try{localStorage.removeItem('rl_data')}
 $('pub').addEventListener('click',publish);
 $('lcSel').addEventListener('change',e=>{lcC=e.target.value;render()});
 for(const id of ['pol','pod','mon'])$(id).addEventListener('change',e=>{sel[id]=e.target.value;render()});
+function qFind(v){const w=String(v||'').toUpperCase().replace(/[→\-–>~]/g,' ').split(/\s+/).filter(Boolean);if(!w.length)return null;
+  const hit=LANES.filter(l=>{const [a,b]=l.split(' → ');return w.every(x=>a.includes(x)||b.includes(x))});
+  hit.sort((x,y)=>{const ax=x.split(' → ')[0].startsWith(w[0])?0:1,ay=y.split(' → ')[0].startsWith(w[0])?0:1;return ax-ay||x.localeCompare(y)});return hit}
+function qGo(force){const v=$('q').value,hit=qFind(v);if(!hit){$('qMsg').textContent='';return}
+  if(!hit.length){$('qMsg').textContent='맞는 구간이 없어요';return}
+  const exact=LANES.includes(v.trim().toUpperCase())?v.trim().toUpperCase():null;
+  if(exact||force||hit.length===1){const [a,b]=(exact||hit[0]).split(' → ');sel.pol=a;sel.pod=b;$('qMsg').textContent=hit.length>1&&!exact?`${hit.length}개 구간 중 첫 번째를 보여 드려요`:'';render()}
+  else $('qMsg').textContent=`${hit.length}개 구간 · 목록에서 고르거나 Enter`}
+$('q').addEventListener('input',()=>qGo(false));
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qGo(true)}});
 
 $('map').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;roles[+s.dataset.i]=s.value;parse();render()});
 $('alias').addEventListener('input',()=>{store.set('rl_alias',$('alias').value);buildAlias();if(sheet){parse();render()}});
